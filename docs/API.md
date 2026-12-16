@@ -1,0 +1,938 @@
+
+# REST API Design Document
+
+## PRASA Technology Private Limited
+
+| Attribute | Details |
+|---|---|
+| Document | REST API Specification |
+| Version | 1.0 |
+| API Version | v1 |
+| Backend | NestJS |
+| Architecture | Modular Monolith |
+| Communication | REST |
+| Data Format | JSON |
+| Authentication | Secure Server-Side Sessions |
+| Documentation | Swagger / OpenAPI |
+| Status | Proposed for Approval |
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document defines the REST API architecture,
+endpoints, authentication mechanisms, authorization,
+request formats, response formats, validation,
+pagination and error handling for the PRASA
+Technology corporate website.
+
+### 1.2 Objectives
+
+- Standardized frontend-backend communication.
+- Secure API access.
+- Consistent request and response formats.
+- Maintainable endpoint structure.
+- Reliable data validation.
+- Clear API documentation.
+- Future API extensibility.
+
+---
+
+## 2. API Configuration
+
+### 2.1 Local Development
+
+Base URL:
+
+    http://localhost:4000/api/v1
+
+Frontend URL:
+
+    http://localhost:3000
+
+### 2.2 Production
+
+Base URL:
+
+    https://<approved-domain>/api/v1
+
+Production shall use HTTPS.
+
+### 2.3 API Versioning
+
+The initial API version shall be v1.
+
+Breaking API changes shall require a new version
+or an approved migration strategy.
+
+### 2.4 Content Types
+
+- application/json
+- multipart/form-data for file uploads
+
+---
+
+## 3. API Naming Conventions
+
+- Use plural resource names.
+- Use lowercase URL paths.
+- Use hyphens for multi-word resources.
+- Use UUIDs for administrative resource identifiers.
+- Use slugs for public content identifiers.
+- Use camelCase for JSON properties.
+- Use ISO 8601 UTC timestamps.
+- Use HTTP methods according to resource operations.
+
+---
+
+## 4. HTTP Methods
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve resources |
+| POST | Create resources or execute actions |
+| PATCH | Partially update resources |
+| PUT | Replace a resource or configuration |
+| DELETE | Delete resources |
+
+---
+
+## 5. Standard Response Format
+
+### 5.1 Successful Response
+
+```json
+{
+  "success": true,
+  "message": "Operation completed successfully",
+  "data": {
+    "id": "resource-uuid"
+  }
+}
+```
+
+### 5.2 Paginated Response
+
+```json
+{
+  "success": true,
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 50,
+    "totalPages": 5
+  }
+}
+```
+
+### 5.3 Error Response
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [
+      {
+        "field": "email",
+        "message": "Invalid email address"
+      }
+    ]
+  },
+  "requestId": "request-identifier"
+}
+```
+
+HTTP 204 responses shall not contain a response body.
+
+Production errors shall not expose stack traces,
+SQL queries, credentials or internal secrets.
+
+---
+
+## 6. HTTP Status Codes
+
+| Code | Meaning |
+|---|---|
+| 200 | Successful operation |
+| 201 | Resource created |
+| 204 | Successful operation without body |
+| 400 | Invalid request |
+| 401 | Authentication required |
+| 403 | Permission denied |
+| 404 | Resource not found |
+| 409 | Resource conflict |
+| 413 | Request or file too large |
+| 415 | Unsupported media type |
+| 429 | Too many requests |
+| 500 | Internal server error |
+| 503 | Service unavailable |
+
+---
+
+## 7. Authentication APIs
+
+Base path: /api/v1/auth
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | /login | Public |
+| POST | /logout | Authenticated |
+| POST | /forgot-password | Public |
+| POST | /reset-password | Public with valid token |
+| GET | /profile | Authenticated |
+| PATCH | /profile | Authenticated |
+| POST | /change-password | Authenticated |
+| GET | /csrf-token | Session-bound |
+
+### 7.1 Login
+
+POST /api/v1/auth/login
+
+Request:
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "example-password"
+}
+```
+
+Successful response:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "id": "admin-uuid",
+    "fullName": "Administrator",
+    "email": "admin@example.com",
+    "role": "SUPER_ADMIN",
+    "permissions": [
+      "services.read",
+      "services.create"
+    ]
+  }
+}
+```
+
+The backend shall set an opaque session identifier
+through an HTTP-only cookie.
+
+Raw session tokens shall not be returned in JSON.
+
+### 7.2 Logout
+
+POST /api/v1/auth/logout
+
+- Revoke the active session.
+- Clear the session cookie.
+- Record the logout activity.
+
+### 7.3 Forgot Password
+
+POST /api/v1/auth/forgot-password
+
+```json
+{
+  "email": "admin@example.com"
+}
+```
+
+The response shall remain generic regardless of
+whether the email address exists.
+
+### 7.4 Reset Password
+
+POST /api/v1/auth/reset-password
+
+```json
+{
+  "token": "example-reset-token",
+  "newPassword": "example-new-password"
+}
+```
+
+The backend shall validate and consume the token,
+update the password and revoke existing sessions.
+
+---
+
+## 8. Public APIs
+
+All public content APIs shall return only approved
+and published content.
+
+### 8.1 Services
+
+| Method | Endpoint |
+|---|---|
+| GET | /api/v1/services |
+| GET | /api/v1/services/:slug |
+
+Supported filters:
+
+- featured
+- page
+- limit
+
+### 8.2 Projects
+
+| Method | Endpoint |
+|---|---|
+| GET | /api/v1/projects |
+| GET | /api/v1/projects/:slug |
+| GET | /api/v1/project-categories |
+
+Supported filters:
+
+- category
+- featured
+- search
+- page
+- limit
+
+### 8.3 Blogs
+
+| Method | Endpoint |
+|---|---|
+| GET | /api/v1/blogs |
+| GET | /api/v1/blogs/:slug |
+| GET | /api/v1/blog-categories |
+| GET | /api/v1/blog-tags |
+
+Supported filters:
+
+- category
+- tag
+- search
+- featured
+- page
+- limit
+- sort
+
+Draft and scheduled articles shall not be
+accessible through public endpoints.
+
+### 8.4 Testimonials
+
+GET /api/v1/testimonials
+
+Return approved and visible testimonials only.
+
+### 8.5 Public Website Settings
+
+GET /api/v1/settings/public
+
+Return explicitly approved public settings.
+
+### 8.6 Customer Enquiry
+
+POST /api/v1/enquiries
+
+Example request:
+
+```json
+{
+  "fullName": "Example Customer",
+  "email": "customer@example.com",
+  "phone": "+910000000000",
+  "companyName": "Example Company",
+  "serviceId": "service-uuid",
+  "subject": "Website Development",
+  "message": "I would like to discuss a project.",
+  "budget": "To be discussed",
+  "privacyConsent": true,
+  "source": "QUOTE_FORM"
+}
+```
+
+Successful response: HTTP 201
+
+```json
+{
+  "success": true,
+  "message": "Your enquiry has been submitted successfully."
+}
+```
+
+Business rules:
+
+- Validate all required fields.
+- Verify requested service where applicable.
+- Record privacy consent and policy version.
+- Assign NEW status on the server.
+- Save enquiry and notification job atomically.
+- Process email independently.
+- Apply rate limiting and spam protection.
+- Do not expose internal enquiry information.
+
+---
+
+## 9. Administrative APIs
+
+Base path: /api/v1/admin
+
+All administrative endpoints require a valid
+session and appropriate permissions.
+
+### 9.1 Dashboard
+
+| Method | Endpoint |
+|---|---|
+| GET | /dashboard/stats |
+| GET | /dashboard/recent-activities |
+
+Dashboard data shall respect administrator
+permissions.
+
+### 9.2 Services Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /services |
+| GET | /services/:id |
+| POST | /services |
+| PATCH | /services/:id |
+| DELETE | /services/:id |
+| POST | /services/:id/publish |
+| POST | /services/:id/unpublish |
+
+Example create request:
+
+```json
+{
+  "title": "Web Development",
+  "slug": "web-development",
+  "shortDescription": "Professional web solutions.",
+  "description": "Detailed service information.",
+  "technologies": ["React", "Node.js"],
+  "displayOrder": 1,
+  "isFeatured": true,
+  "seoTitle": "Web Development Services",
+  "metaDescription": "Explore our web development services."
+}
+```
+
+New services shall initially be created as drafts.
+
+### 9.3 Projects Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /projects |
+| GET | /projects/:id |
+| POST | /projects |
+| PATCH | /projects/:id |
+| DELETE | /projects/:id |
+| POST | /projects/:id/publish |
+| POST | /projects/:id/unpublish |
+
+Supported attributes:
+
+- title
+- slug
+- categoryId
+- shortDescription
+- description
+- businessChallenge
+- solution
+- results
+- technologies
+- clientName
+- projectUrl
+- featuredMediaId
+- images
+- isFeatured
+- displayOrder
+- seoTitle
+- metaDescription
+
+### 9.4 Project Categories
+
+| Method | Endpoint |
+|---|---|
+| GET | /project-categories |
+| POST | /project-categories |
+| PATCH | /project-categories/:id |
+| DELETE | /project-categories/:id |
+
+### 9.5 Blog Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /blogs |
+| GET | /blogs/:id |
+| POST | /blogs |
+| PATCH | /blogs/:id |
+| DELETE | /blogs/:id |
+| GET | /blogs/:id/preview |
+| POST | /blogs/:id/publish |
+| POST | /blogs/:id/unpublish |
+| POST | /blogs/:id/schedule |
+| POST | /blogs/:id/archive |
+
+Example create request:
+
+```json
+{
+  "title": "Introduction to Web Development",
+  "slug": "introduction-to-web-development",
+  "excerpt": "An overview of modern web development.",
+  "content": "Article content",
+  "categoryId": "category-uuid",
+  "tagIds": [],
+  "authorName": "PRASA Technology",
+  "seoTitle": "Introduction to Web Development",
+  "metaDescription": "Learn about modern web development."
+}
+```
+
+Example schedule request:
+
+```json
+{
+  "scheduledAt": "2027-02-01T09:00:00Z"
+}
+```
+
+Publication endpoints require publishing permission.
+
+### 9.6 Blog Categories
+
+| Method | Endpoint |
+|---|---|
+| GET | /blog-categories |
+| POST | /blog-categories |
+| PATCH | /blog-categories/:id |
+| DELETE | /blog-categories/:id |
+
+### 9.7 Blog Tags
+
+| Method | Endpoint |
+|---|---|
+| GET | /blog-tags |
+| POST | /blog-tags |
+| PATCH | /blog-tags/:id |
+| DELETE | /blog-tags/:id |
+
+### 9.8 Enquiry Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /enquiries |
+| GET | /enquiries/:id |
+| PATCH | /enquiries/:id |
+| DELETE | /enquiries/:id |
+| GET | /enquiries/:id/notes |
+| POST | /enquiries/:id/notes |
+| PATCH | /enquiries/:id/notes/:noteId |
+| DELETE | /enquiries/:id/notes/:noteId |
+
+Supported filters:
+
+- status
+- serviceId
+- search
+- fromDate
+- toDate
+- page
+- limit
+
+Example status update:
+
+```json
+{
+  "status": "IN_PROGRESS"
+}
+```
+
+Example internal note:
+
+```json
+{
+  "note": "Customer requested additional information."
+}
+```
+
+Supported statuses:
+
+- NEW
+- CONTACTED
+- IN_PROGRESS
+- CLOSED
+
+### 9.9 Media Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /media |
+| GET | /media/:id |
+| POST | /media |
+| PATCH | /media/:id |
+| DELETE | /media/:id |
+
+Upload format:
+
+    Content-Type: multipart/form-data
+
+Form fields:
+
+- file
+- altText
+- caption
+- visibility
+
+File validation shall occur before permanent storage.
+
+Referenced media deletion shall return a conflict
+unless references are safely removed.
+
+### 9.10 Testimonials Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /testimonials |
+| GET | /testimonials/:id |
+| POST | /testimonials |
+| PATCH | /testimonials/:id |
+| DELETE | /testimonials/:id |
+
+Supported attributes:
+
+- customerName
+- designation
+- companyName
+- testimonial
+- rating
+- avatarMediaId
+- isApproved
+- isVisible
+- displayOrder
+
+### 9.11 Administrator Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /users |
+| GET | /users/:id |
+| POST | /users |
+| PATCH | /users/:id |
+| POST | /users/:id/activate |
+| POST | /users/:id/deactivate |
+| POST | /users/:id/revoke-sessions |
+
+Administrator deactivation is preferred over
+permanent account deletion.
+
+### 9.12 Roles and Permissions
+
+| Method | Endpoint |
+|---|---|
+| GET | /roles |
+| GET | /roles/:id |
+| POST | /roles |
+| PATCH | /roles/:id |
+| DELETE | /roles/:id |
+| GET | /permissions |
+| PUT | /roles/:id/permissions |
+
+Role assignment and permission changes shall
+require elevated administrative privileges.
+
+### 9.13 Website Settings
+
+| Method | Endpoint |
+|---|---|
+| GET | /settings |
+| GET | /settings/:key |
+| PATCH | /settings/:key |
+
+Setting values shall be validated according to
+their registered schemas.
+
+### 9.14 Activity Logs
+
+| Method | Endpoint |
+|---|---|
+| GET | /activity-logs |
+| GET | /activity-logs/:id |
+
+Supported filters:
+
+- adminId
+- action
+- entityType
+- fromDate
+- toDate
+- page
+- limit
+
+Audit logs shall not provide normal update
+or deletion endpoints.
+
+### 9.15 Redirect Management
+
+| Method | Endpoint |
+|---|---|
+| GET | /redirects |
+| POST | /redirects |
+| PATCH | /redirects/:id |
+| DELETE | /redirects/:id |
+
+Redirect loops and unsafe destinations
+shall be prevented.
+
+---
+
+## 10. Health and Internal APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api/v1/health/live | Application liveness |
+| GET | /api/v1/health/ready | Deployment readiness |
+
+A secured Next.js internal revalidation endpoint
+may be implemented for published content changes.
+
+Internal endpoints shall not expose secrets
+or detailed infrastructure information.
+
+---
+
+## 11. Pagination
+
+Default page: 1
+
+Default limit: 10
+
+Maximum proposed limit: 100
+
+Example:
+
+    GET /api/v1/blogs?page=1&limit=10
+
+Invalid pagination values shall be rejected.
+
+Pagination shall use deterministic sorting.
+
+---
+
+## 12. Searching and Filtering
+
+Example:
+
+    GET /api/v1/blogs?search=technology&page=1
+
+Rules:
+
+- Validate all query parameters.
+- Limit search input length.
+- Allow only approved sorting fields.
+- Prevent unrestricted database field selection.
+- Apply visibility and authorization filters.
+
+---
+
+## 13. Request Validation
+
+NestJS ValidationPipe shall be configured with:
+
+- whitelist: true
+- forbidNonWhitelisted: true
+- transform: true
+
+Validation libraries:
+
+- class-validator
+- class-transformer
+
+Validation shall include:
+
+- Required fields.
+- Email formats.
+- UUID formats.
+- String length.
+- Enum values.
+- URL formats.
+- Date formats.
+- Numeric ranges.
+- Nested object schemas.
+
+Business-level validation shall be performed
+inside the relevant service.
+
+---
+
+## 14. Authentication and Authorization
+
+Protected requests shall use:
+
+- HTTP-only session cookies.
+- Authentication guards.
+- Permission guards.
+- Active account verification.
+- CSRF protection for state-changing requests.
+
+Example permissions:
+
+- services.read
+- services.create
+- services.update
+- services.delete
+- services.publish
+- projects.publish
+- blogs.publish
+- enquiries.read
+- enquiries.update
+- enquiries.delete
+- media.upload
+- users.manage
+- roles.manage
+- settings.manage
+- audit-logs.read
+
+The final permission catalogue shall cover
+every protected endpoint.
+
+Frontend navigation restrictions shall not
+replace backend authorization.
+
+---
+
+## 15. Rate Limiting
+
+Proposed initial limits:
+
+| Endpoint | Limit |
+|---|---|
+| Login | 5 attempts per 15 minutes |
+| Forgot Password | 3 requests per hour |
+| Reset Password | 5 attempts per 15 minutes |
+| Public Enquiry | 5 requests per 10 minutes |
+| Public Read APIs | 120 requests per minute |
+| Admin APIs | 120 requests per minute |
+
+Limits shall be tuned using actual usage.
+
+Authentication limits should consider both
+account and network identifiers.
+
+HTTP 429 shall be returned when applicable.
+
+---
+
+## 16. API Error Codes
+
+- VALIDATION_ERROR
+- AUTHENTICATION_REQUIRED
+- INVALID_CREDENTIALS
+- SESSION_EXPIRED
+- PERMISSION_DENIED
+- RESOURCE_NOT_FOUND
+- DUPLICATE_RESOURCE
+- INVALID_STATUS_TRANSITION
+- INVALID_RESET_TOKEN
+- FILE_TOO_LARGE
+- UNSUPPORTED_FILE_TYPE
+- MEDIA_IN_USE
+- RATE_LIMIT_EXCEEDED
+- INTERNAL_SERVER_ERROR
+- SERVICE_UNAVAILABLE
+
+---
+
+## 17. API Security
+
+- HTTPS in production.
+- Secure session cookies.
+- CSRF protection.
+- Restricted CORS configuration.
+- DTO validation.
+- Content sanitization.
+- Rate limiting.
+- Parameterized database operations.
+- Secure file upload handling.
+- Safe error responses.
+- Sensitive data redaction.
+- Backend permission enforcement.
+
+---
+
+## 18. API Documentation
+
+Swagger and OpenAPI shall document:
+
+- Endpoint descriptions.
+- HTTP methods.
+- Request DTOs.
+- Response schemas.
+- Authentication requirements.
+- Error responses.
+- Pagination parameters.
+- File upload requirements.
+
+Proposed development documentation URL:
+
+    http://localhost:4000/api/docs
+
+Production documentation shall be restricted
+or disabled unless explicitly approved.
+
+---
+
+## 19. API Testing
+
+Testing shall include:
+
+- Successful requests.
+- Invalid request data.
+- Missing authentication.
+- Insufficient permissions.
+- Missing resources.
+- Duplicate resources.
+- Pagination.
+- Filtering.
+- Rate limiting.
+- File uploads.
+- Transaction failures.
+- Session expiration.
+- CSRF protection.
+
+Tools:
+
+- Postman
+- Jest
+- Supertest
+- Playwright
+
+---
+
+## 20. Pending Decisions
+
+- Final DTO field limits.
+- Complete permission catalogue.
+- Rate limit tuning.
+- API caching policy.
+- Upload size limits.
+- Final OpenAPI schemas.
+- Enquiry spam protection strategy.
+
+---
+
+## 21. References
+
+- Original SRS v2.0
+- ARCHITECTURE.md
+- DATABASE.md
+- SECURITY.md
+- TESTING.md
+
+---
+
+End of Document

@@ -1,0 +1,639 @@
+
+# Testing and Quality Assurance Document
+
+## PRASA Technology Private Limited
+
+| Attribute | Details |
+|---|---|
+| Document | Testing Strategy |
+| Version | 1.0 |
+| Unit Testing | Jest |
+| API Testing | Supertest and Postman |
+| End-to-End Testing | Playwright |
+| Performance Testing | Lighthouse |
+| Accessibility Testing | axe-core and Manual Testing |
+| CI/CD | GitHub Actions |
+| Status | Proposed for Approval |
+
+---
+
+## 1. Purpose
+
+This document defines the testing strategy,
+quality requirements, test environments,
+acceptance criteria and release validation
+process for the PRASA corporate website.
+
+---
+
+## 2. Testing Objectives
+
+- Verify functional requirements.
+- Prevent software regressions.
+- Validate database integrity.
+- Verify authentication and authorization.
+- Ensure responsive layouts.
+- Improve application reliability.
+- Verify SEO configuration.
+- Evaluate application performance.
+- Verify accessibility.
+- Support successful production deployment.
+
+---
+
+## 3. Testing Levels
+
+### 3.1 Unit Testing
+
+Tools:
+
+- Jest
+- React Testing Library where appropriate
+
+Test:
+
+- Business services.
+- Utility functions.
+- Validation logic.
+- Permission checks.
+- Status transitions.
+- Data transformation.
+- Reusable UI components.
+
+### 3.2 Integration Testing
+
+Tools:
+
+- Jest
+- Supertest
+- Dedicated PostgreSQL test database
+
+Test:
+
+- NestJS modules.
+- Database repositories.
+- Authentication workflows.
+- API request validation.
+- Transactions.
+- Notification job processing.
+- Storage provider integration.
+
+### 3.3 End-to-End Testing
+
+Tool: Playwright
+
+Test complete workflows:
+
+- Public website navigation.
+- Customer enquiry submission.
+- Administrator login.
+- Service management.
+- Project management.
+- Blog publishing.
+- Enquiry management.
+- Permission restrictions.
+- Password recovery.
+
+### 3.4 Manual Testing
+
+Perform:
+
+- Exploratory testing.
+- Visual design review.
+- Responsive layout review.
+- Keyboard navigation.
+- Content accuracy review.
+- User acceptance testing.
+
+---
+
+## 4. Test Environments
+
+| Environment | Purpose |
+|---|---|
+| Development | Local implementation |
+| Testing | Automated isolated testing |
+| Staging | Production-like validation |
+| Production | Live application |
+
+Automated tests shall never modify production data.
+
+Use dedicated test credentials and databases.
+
+Email and storage integrations shall use
+test adapters or approved sandbox accounts.
+
+---
+
+## 5. Test Directory Structure
+
+backend/
+|-- src/
+|   |-- modules/
+|       |-- auth/
+|       |   |-- auth.service.spec.ts
+|       |-- services/
+|           |-- services.service.spec.ts
+|
+|-- test/
+|   |-- integration/
+|   |-- fixtures/
+|   |-- auth.e2e-spec.ts
+|   |-- enquiries.e2e-spec.ts
+|   |-- jest-e2e.json
+
+frontend/
+|-- src/
+|   |-- components/
+|   |-- features/
+|
+|-- tests/
+|   |-- unit/
+|   |-- e2e/
+|   |-- fixtures/
+|
+|-- playwright.config.ts
+
+Final directory names may be adjusted during
+framework initialization.
+
+---
+
+## 6. Public Website Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| PUB-001 | Open homepage | Homepage loads correctly |
+| PUB-002 | Main navigation | All links work |
+| PUB-003 | Services dropdown | Six services displayed |
+| PUB-004 | Content Writing page | Dedicated page available |
+| PUB-005 | About page | Approved company details displayed |
+| PUB-006 | Portfolio listing | Published projects displayed |
+| PUB-007 | Project details | Correct project information |
+| PUB-008 | Blog listing | Published articles displayed |
+| PUB-009 | Blog search | Matching articles returned |
+| PUB-010 | Category filter | Correct results displayed |
+| PUB-011 | Invalid content slug | HTTP 404 page displayed |
+| PUB-012 | Get a Quote CTA | Correct form opens |
+| PUB-013 | WhatsApp link | Approved contact link opens |
+| PUB-014 | Footer links | All links work |
+| PUB-015 | Legal pages | Approved content available |
+| PUB-016 | Mobile navigation | Menu works correctly |
+| PUB-017 | Hidden content | Not publicly accessible |
+| PUB-018 | Testimonials | Approved testimonials only |
+
+---
+
+## 7. Enquiry Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| ENQ-001 | Valid enquiry | Enquiry saved |
+| ENQ-002 | Missing name | Validation error |
+| ENQ-003 | Invalid email | Validation error |
+| ENQ-004 | Invalid phone | Validation error |
+| ENQ-005 | Missing consent | Submission rejected |
+| ENQ-006 | Invalid service | Request rejected |
+| ENQ-007 | Valid submission | NEW status assigned |
+| ENQ-008 | Notification creation | Email job saved |
+| ENQ-009 | Email provider failure | Enquiry retained |
+| ENQ-010 | Transaction failure | Partial records rolled back |
+| ENQ-011 | Repeated requests | Rate limiting applied |
+| ENQ-012 | Update status | Status saved |
+| ENQ-013 | Add internal note | Note saved privately |
+| ENQ-014 | Search enquiries | Matching results returned |
+| ENQ-015 | Filter enquiries | Correct filtered results |
+| ENQ-016 | Unauthorized access | Request denied |
+| ENQ-017 | Authorized deletion | Retention rules enforced |
+
+---
+
+## 8. Authentication Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| AUTH-001 | Valid login | Session created |
+| AUTH-002 | Invalid password | Login rejected |
+| AUTH-003 | Unknown email | Generic error |
+| AUTH-004 | Inactive account | Login rejected |
+| AUTH-005 | Protected route without session | HTTP 401 |
+| AUTH-006 | Expired session | Access rejected |
+| AUTH-007 | Logout | Session revoked |
+| AUTH-008 | Reuse revoked session | Access rejected |
+| AUTH-009 | Forgot password | Generic response |
+| AUTH-010 | Valid reset token | Password updated |
+| AUTH-011 | Expired reset token | Request rejected |
+| AUTH-012 | Used reset token | Request rejected |
+| AUTH-013 | Concurrent reset attempts | Only one succeeds |
+| AUTH-014 | Password reset | Old sessions revoked |
+| AUTH-015 | Repeated failed login | Throttling applied |
+| AUTH-016 | Session fixation attempt | Session rotated |
+| AUTH-017 | Missing CSRF token | Unsafe request rejected |
+
+---
+
+## 9. Authorization Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| RBAC-001 | Super Admin manages users | Allowed |
+| RBAC-002 | Admin manages content | Allowed |
+| RBAC-003 | Editor creates draft | Allowed |
+| RBAC-004 | Editor publishes article | Denied |
+| RBAC-005 | Editor accesses enquiries | Denied |
+| RBAC-006 | Editor manages roles | Denied |
+| RBAC-007 | Admin changes own role | Denied |
+| RBAC-008 | Direct unauthorized API request | HTTP 403 |
+| RBAC-009 | Permission removed | Access denied promptly |
+| RBAC-010 | Last Super Admin deactivation | Prevented |
+
+Test expectations shall match the approved
+permission matrix in SECURITY.md.
+
+---
+
+## 10. CMS Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| CMS-001 | Create service | Draft saved |
+| CMS-002 | Edit service | Changes saved |
+| CMS-003 | Duplicate slug | Conflict returned |
+| CMS-004 | Publish service | Public page available |
+| CMS-005 | Unpublish service | Public page unavailable |
+| CMS-006 | Create project | Project saved |
+| CMS-007 | Add project images | Images associated |
+| CMS-008 | Create blog draft | Draft remains private |
+| CMS-009 | Preview blog | Authorized preview works |
+| CMS-010 | Publish blog | Article visible publicly |
+| CMS-011 | Schedule blog | Publication time saved |
+| CMS-012 | Scheduled publication | Article published once |
+| CMS-013 | Change published slug | Redirect works |
+| CMS-014 | Delete content | Integrity rules enforced |
+| CMS-015 | Update settings | Approved changes displayed |
+| CMS-016 | Approve testimonial | Visibility rules applied |
+| CMS-017 | Content modification | Audit log created |
+| CMS-018 | Publish content | Relevant cache invalidated |
+
+---
+
+## 11. Media Test Cases
+
+| ID | Test Case | Expected Result |
+|---|---|---|
+| MED-001 | Upload valid JPEG | Upload successful |
+| MED-002 | Upload valid PNG | Upload successful |
+| MED-003 | Upload valid WebP | Upload successful |
+| MED-004 | Oversized image | Upload rejected |
+| MED-005 | Unsupported file | Upload rejected |
+| MED-006 | Fake file extension | Upload rejected |
+| MED-007 | Malformed image | Upload rejected |
+| MED-008 | Excessive image dimensions | Upload rejected |
+| MED-009 | Delete referenced image | Conflict returned |
+| MED-010 | Unauthorized upload | Request denied |
+| MED-011 | Private media access | Authorization required |
+| MED-012 | Storage failure | Safe cleanup performed |
+
+---
+
+## 12. Database Testing
+
+Verify:
+
+- Primary key constraints.
+- Foreign key relationships.
+- Unique constraints.
+- Required fields.
+- Cascade deletion.
+- Restrict deletion.
+- Transaction rollback.
+- Concurrent operations.
+- Session expiration.
+- Scheduled publishing.
+- Email job processing.
+- Database migrations.
+- Seed operations.
+- Backup restoration.
+
+Use realistic but synthetic test data.
+
+---
+
+## 13. API Testing
+
+Verify:
+
+- HTTP status codes.
+- Request validation.
+- Response structure.
+- Authentication.
+- Authorization.
+- Pagination.
+- Filtering.
+- Sorting.
+- Error handling.
+- File uploads.
+- Rate limiting.
+- API versioning.
+
+Maintain a Postman collection for
+manual API verification.
+
+Exported collections shall not contain
+real credentials or session tokens.
+
+---
+
+## 14. Responsive Testing
+
+Proposed viewport widths:
+
+- 320px
+- 375px
+- 390px
+- 768px
+- 1024px
+- 1280px
+- 1440px
+- 1920px
+
+Verify:
+
+- Navigation.
+- Typography.
+- Images.
+- Service cards.
+- Forms.
+- Buttons.
+- Footer.
+- Admin tables.
+- Dialogs.
+- Touch interactions.
+- Horizontal overflow.
+
+---
+
+## 15. Browser Compatibility
+
+Test supported modern versions of:
+
+- Google Chrome.
+- Mozilla Firefox.
+- Microsoft Edge.
+- Safari.
+
+Playwright browser engines:
+
+- Chromium.
+- Firefox.
+- WebKit.
+
+WebKit testing shall be supplemented by
+actual Safari testing where available.
+
+---
+
+## 16. Accessibility Testing
+
+Target: WCAG 2.2 Level AA.
+
+Verify:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus indicators.
+- Form labels.
+- Accessible validation messages.
+- Image alternative text.
+- Colour contrast.
+- Heading hierarchy.
+- Accessible dialogs.
+- Screen reader compatibility.
+- Reduced motion preferences.
+- Appropriate touch target sizes.
+
+Automated accessibility tools shall be
+supplemented by manual testing.
+
+---
+
+## 17. Performance Testing
+
+Proposed public website targets:
+
+| Metric | Target |
+|---|---|
+| Lighthouse Performance | 90+ |
+| Lighthouse Accessibility | 95+ |
+| Lighthouse SEO | 95+ |
+| Lighthouse Best Practices | 95+ |
+| Largest Contentful Paint | <= 2.5 seconds |
+| Interaction to Next Paint | <= 200 ms |
+| Cumulative Layout Shift | <= 0.1 |
+
+Core Web Vitals targets apply to the
+75th percentile of real-user experiences
+when sufficient field data is available.
+
+Before launch, use laboratory measurements
+and documented test conditions.
+
+Additional checks:
+
+- Optimized images.
+- JavaScript bundle size.
+- API response latency.
+- Database query performance.
+- Resource consumption.
+- Cache effectiveness.
+
+Proposed API target:
+
+- p95 public read response below 500 ms
+  under an agreed representative workload.
+
+Performance targets require validation
+against actual hosting and traffic.
+
+---
+
+## 18. SEO Testing
+
+Verify:
+
+- Unique page titles.
+- Meta descriptions.
+- Canonical URLs.
+- XML sitemap.
+- Robots.txt.
+- Open Graph metadata.
+- Structured data.
+- Image alternative text.
+- Internal links.
+- Redirects.
+- HTTP 404 behavior.
+- Mobile usability.
+- Published content indexability.
+- Draft and admin content exclusion.
+
+Robots.txt shall not be treated as
+an access control mechanism.
+
+---
+
+## 19. Security Testing
+
+Verify the security requirements defined
+in SECURITY.md.
+
+No unresolved critical or high-severity
+security vulnerability shall be accepted
+without an appropriate release decision.
+
+Security testing shall use authorized
+test environments only.
+
+---
+
+## 20. Test Coverage
+
+Proposed initial targets:
+
+- Backend overall line coverage: 80%.
+- Critical business logic coverage: 90%.
+- Authentication and authorization:
+  all important positive and negative paths.
+- Public and CMS workflows:
+  critical end-to-end scenarios.
+
+Coverage percentage alone does not
+guarantee software quality.
+
+---
+
+## 21. Defect Classification
+
+| Severity | Description |
+|---|---|
+| Critical | Security compromise, data loss or system failure |
+| High | Major business feature unavailable |
+| Medium | Feature partially incorrect |
+| Low | Minor visual or usability issue |
+
+Every defect should include:
+
+- Title.
+- Environment.
+- Steps to reproduce.
+- Expected behavior.
+- Actual behavior.
+- Severity.
+- Supporting evidence.
+- Resolution status.
+
+---
+
+## 22. Continuous Integration
+
+Every pull request shall run applicable:
+
+- Dependency installation.
+- Linting.
+- Type checking.
+- Unit tests.
+- Integration tests.
+- Production build.
+- Security checks.
+
+Critical end-to-end tests shall run
+before release and where practical
+during pull request validation.
+
+Failed mandatory checks shall prevent
+merging into protected branches.
+
+---
+
+## 23. User Acceptance Testing
+
+Company stakeholders shall verify:
+
+- Approved branding.
+- Approved company information.
+- All six service categories.
+- Content Writing page and homepage card.
+- Portfolio content.
+- Blog publishing.
+- Enquiry submission.
+- Email notifications.
+- WhatsApp links.
+- Administrator workflows.
+- Responsive layouts.
+- Legal pages.
+- Overall usability.
+
+Acceptance shall be documented.
+
+---
+
+## 24. Release Criteria
+
+- [ ] All required features implemented.
+- [ ] Unit tests passed.
+- [ ] Integration tests passed.
+- [ ] Critical E2E tests passed.
+- [ ] API testing completed.
+- [ ] Database testing completed.
+- [ ] Responsive testing completed.
+- [ ] Accessibility reviewed.
+- [ ] SEO verified.
+- [ ] Security testing completed.
+- [ ] Performance evaluated.
+- [ ] Critical defects resolved.
+- [ ] Backup restoration tested.
+- [ ] User acceptance completed.
+
+---
+
+## 25. Test Report Template
+
+Release Version:
+
+Testing Date:
+
+Environment:
+
+Tester:
+
+Total Test Cases:
+
+Passed:
+
+Failed:
+
+Blocked:
+
+Not Executed:
+
+Critical Defects:
+
+Known Limitations:
+
+Release Recommendation:
+
+Stakeholder Approval:
+
+---
+
+## 26. References
+
+- Original SRS v2.0, Sections 20, 22 and 29
+- ARCHITECTURE.md
+- DATABASE.md
+- API.md
+- SECURITY.md
+- DEPLOYMENT.md
+
+---
+
+End of Document
