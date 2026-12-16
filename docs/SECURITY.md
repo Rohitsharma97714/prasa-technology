@@ -1,0 +1,627 @@
+
+# Application Security Document
+
+## PRASA Technology Private Limited
+
+| Attribute | Details |
+|---|---|
+| Document | Security Specification |
+| Version | 1.0 |
+| Authentication | Server-Side Sessions |
+| Authorization | Role-Based Access Control |
+| Password Hashing | Argon2id |
+| Security Approach | Defense in Depth |
+| Reference | OWASP Security Guidelines |
+| Status | Proposed for Approval |
+
+---
+
+## 1. Purpose
+
+This document defines the security controls,
+authentication policies, authorization rules,
+data protection mechanisms and operational
+security requirements of the PRASA application.
+
+---
+
+## 2. Security Objectives
+
+- Protect customer personal information.
+- Protect administrator accounts.
+- Prevent unauthorized access.
+- Maintain data integrity.
+- Prevent common web vulnerabilities.
+- Protect infrastructure credentials.
+- Support incident investigation.
+- Maintain secure production operations.
+
+---
+
+## 3. Security Principles
+
+- Least privilege.
+- Defense in depth.
+- Secure by default.
+- Separation of responsibilities.
+- Explicit authorization.
+- Minimum necessary data collection.
+- Fail securely.
+- Continuous security improvement.
+
+---
+
+## 4. Authentication
+
+The application shall use server-side sessions.
+
+Authentication shall include:
+
+- Email and password login.
+- Secure password verification.
+- Account activation checks.
+- Session creation and validation.
+- Login attempt protection.
+- Logout.
+- Password recovery.
+- Session revocation.
+
+Public website visitors shall not require accounts
+in the initial release.
+
+---
+
+## 5. Password Policy
+
+Proposed initial policy:
+
+- Minimum password length: 15 characters.
+- Maximum supported length: at least 64 characters.
+- Permit spaces and passphrases.
+- Do not silently truncate passwords.
+- Reject commonly used or compromised passwords.
+- Avoid unnecessary composition requirements.
+- Do not require routine password rotation
+  unless compromise is suspected.
+
+Passwords shall be hashed using Argon2id.
+
+Hashing parameters shall be benchmarked and
+reviewed before production release.
+
+Plain-text passwords shall never be stored,
+logged or returned through APIs.
+
+---
+
+## 6. Session Security
+
+Sessions shall be stored in PostgreSQL.
+
+Session identifiers shall be generated using
+cryptographically secure random values.
+
+Only session token hashes shall be stored.
+
+Production cookie configuration:
+
+- HttpOnly: true
+- Secure: true
+- SameSite: Lax, subject to integration review
+- Path: /
+- Host-only cookie where practical
+
+Proposed session policy:
+
+- Idle timeout: 30 minutes.
+- Absolute timeout: 8 hours.
+- Rotate session identifiers after login.
+- Revoke sessions after password reset.
+- Revoke sessions after account deactivation.
+- Clear cookies on logout.
+
+Timeout values require stakeholder approval.
+
+---
+
+## 7. Password Recovery
+
+Password recovery shall:
+
+1. Accept a registered email address.
+2. Return a generic response.
+3. Generate a secure random reset token.
+4. Store only the token hash.
+5. Send the reset link securely.
+6. Validate token expiration.
+7. Consume the token atomically.
+8. Update the password.
+9. Revoke existing sessions.
+10. Record security activity.
+
+Proposed reset token validity: 15 minutes.
+
+Reset tokens shall be single-use.
+
+Reset pages shall avoid third-party tracking
+and prevent token leakage through referrers.
+
+---
+
+## 8. Role-Based Access Control
+
+### 8.1 Supported Roles
+
+SUPER_ADMIN:
+
+- Full authorized system administration.
+- Administrator management.
+- Role and permission management.
+- Security-sensitive settings.
+- Audit log access.
+
+ADMIN:
+
+- Website content management.
+- Enquiry management.
+- Media management.
+- Approved website settings.
+- Operational dashboard access.
+
+EDITOR:
+
+- Content drafting and editing.
+- Media uploads.
+- Restricted publishing capabilities.
+- No administrator or security management.
+
+### 8.2 Proposed Permission Matrix
+
+| Feature | Super Admin | Admin | Editor |
+|---|---|---|---|
+| Dashboard | Yes | Yes | Limited |
+| View services | Yes | Yes | Yes |
+| Create/edit services | Yes | Yes | Yes |
+| Publish services | Yes | Yes | No |
+| Delete services | Yes | Yes | No |
+| View projects | Yes | Yes | Yes |
+| Create/edit projects | Yes | Yes | Yes |
+| Publish projects | Yes | Yes | No |
+| Delete projects | Yes | Yes | No |
+| View blogs | Yes | Yes | Yes |
+| Create/edit blogs | Yes | Yes | Yes |
+| Publish/schedule blogs | Yes | Yes | No |
+| Delete blogs | Yes | Yes | No |
+| Manage categories/tags | Yes | Yes | No |
+| View enquiries | Yes | Yes | No |
+| Update enquiries | Yes | Yes | No |
+| Delete enquiries | Yes | No | No |
+| Manage enquiry notes | Yes | Yes | No |
+| Upload media | Yes | Yes | Yes |
+| Edit media metadata | Yes | Yes | Yes |
+| Delete media | Yes | Yes | No |
+| Manage testimonials | Yes | Yes | No |
+| Manage redirects | Yes | Yes | No |
+| Manage website settings | Yes | Limited | No |
+| Manage security settings | Yes | No | No |
+| Manage administrators | Yes | No | No |
+| Manage roles | Yes | No | No |
+| View audit logs | Yes | No | No |
+
+Limited dashboard access shall exclude
+unauthorized enquiry and security information.
+
+The matrix is proposed and requires approval.
+
+### 8.3 Authorization Rules
+
+- Every protected API shall verify permissions.
+- Unauthenticated requests shall return HTTP 401.
+- Unauthorized requests shall return HTTP 403.
+- Resource-level access shall be checked.
+- UUIDs shall not replace access control.
+- Permission changes shall take effect promptly.
+- Editors shall not grant themselves privileges.
+- The final active Super Admin shall be protected.
+- Publishing permission shall be checked separately
+  from content editing permission.
+
+---
+
+## 9. Input Validation
+
+All external input shall be treated as untrusted.
+
+Validation shall cover:
+
+- Request bodies.
+- URL parameters.
+- Query parameters.
+- Cookies.
+- File uploads.
+- Rich text content.
+- External URLs.
+- Configuration values.
+
+Unknown request properties shall be rejected
+where appropriate.
+
+Server-side validation is mandatory.
+
+---
+
+## 10. SQL Injection Prevention
+
+- Use Prisma parameterized queries.
+- Avoid constructing SQL through string concatenation.
+- Review all raw SQL operations.
+- Validate dynamic sorting and filtering.
+- Restrict database privileges.
+- Never expose database errors publicly.
+
+---
+
+## 11. Cross-Site Scripting Protection
+
+- Use React's default output escaping.
+- Sanitize rich text HTML.
+- Restrict allowed HTML tags and attributes.
+- Reject unsafe URL schemes.
+- Avoid unsafe HTML rendering.
+- Apply Content Security Policy.
+- Validate uploaded content.
+- Prevent arbitrary script insertion.
+
+Content editors shall not be allowed to
+insert unrestricted executable scripts.
+
+---
+
+## 12. CSRF Protection
+
+Cookie-based authentication requires protection
+against cross-site request forgery.
+
+Controls:
+
+- Session-bound CSRF tokens.
+- Origin verification.
+- Appropriate SameSite cookies.
+- CSRF validation for state-changing requests.
+- No state-changing GET endpoints.
+
+Login and other sensitive authentication
+workflows shall also receive appropriate
+cross-origin request protection.
+
+CORS and SameSite alone shall not be treated
+as complete CSRF protection.
+
+---
+
+## 13. CORS Policy
+
+Development:
+
+- Allow the approved local frontend origin.
+- Enable credentials only where required.
+
+Production:
+
+- Prefer same-origin frontend and API routing.
+- Allow only explicitly approved origins.
+- Never combine wildcard origins with credentials.
+- Restrict allowed methods and headers.
+
+---
+
+## 14. HTTP Security Headers
+
+Configure appropriate headers:
+
+- Content-Security-Policy
+- Strict-Transport-Security
+- X-Content-Type-Options
+- Referrer-Policy
+- Permissions-Policy
+- Frame protection through CSP frame-ancestors
+
+Content Security Policy shall be compatible
+with approved Next.js assets and integrations.
+
+HSTS shall be enabled only after HTTPS
+configuration has been verified.
+
+---
+
+## 15. Rate Limiting and Abuse Prevention
+
+Protect:
+
+- Login.
+- Password recovery.
+- Password reset.
+- Customer enquiries.
+- Public API requests.
+- Administrative APIs.
+
+Controls:
+
+- Request rate limits.
+- Account-based authentication limits.
+- Temporary throttling.
+- Generic authentication errors.
+- Request body size limits.
+- Monitoring of repeated failures.
+
+CAPTCHA may be introduced if actual abuse
+justifies its use.
+
+Avoid permanent account lockouts that can
+be abused to deny legitimate access.
+
+---
+
+## 16. Secure File Uploads
+
+Proposed initial allowed image formats:
+
+- JPEG
+- PNG
+- WebP
+
+Proposed maximum image size: 5 MB.
+
+Controls:
+
+- Validate actual file signatures.
+- Validate MIME type and extension.
+- Decode and validate image contents.
+- Limit image dimensions and pixel count.
+- Generate safe storage identifiers.
+- Reject executable files.
+- Reject path traversal attempts.
+- Remove unnecessary metadata.
+- Restrict private file access.
+- Store files outside executable directories.
+
+SVG uploads shall remain disabled unless
+a secure sanitization process is implemented.
+
+File deletion shall check existing references.
+
+---
+
+## 17. Customer Data Protection
+
+Customer enquiry information may include:
+
+- Full name.
+- Email address.
+- Phone number.
+- Company name.
+- Requested service.
+- Enquiry message.
+- Privacy consent.
+
+Requirements:
+
+- Collect only necessary information.
+- Record consent timestamp and policy version.
+- Restrict access through RBAC.
+- Avoid unnecessary data duplication.
+- Protect data during transmission.
+- Protect database and backup storage.
+- Apply approved retention policies.
+- Avoid personal information in analytics events.
+- Support authorized deletion requests.
+
+Applicable privacy requirements shall be
+reviewed before production release.
+
+---
+
+## 18. Secrets Management
+
+Sensitive values include:
+
+- Database credentials.
+- Session secrets.
+- SMTP credentials.
+- Storage credentials.
+- Revalidation secrets.
+- Deployment credentials.
+
+Rules:
+
+- Never commit secrets to Git.
+- Use local environment files during development.
+- Use secure production secret storage.
+- Provide placeholders in .env.example files.
+- Restrict secret access.
+- Rotate compromised credentials immediately.
+- Never expose secrets through NEXT_PUBLIC variables.
+- Enable repository secret scanning where available.
+
+Removing a secret from a later commit does not
+remove it from existing Git history.
+
+---
+
+## 19. Database Security
+
+- Restrict public network access.
+- Use least-privilege runtime credentials.
+- Separate migration credentials where practical.
+- Use encrypted connections where supported.
+- Protect backups.
+- Review database permissions.
+- Apply PostgreSQL security updates.
+- Restrict Prisma Studio access.
+- Separate development and production databases.
+
+---
+
+## 20. Audit Logging
+
+Record important activities:
+
+- Login and logout.
+- Failed authentication events.
+- Password reset completion.
+- Administrator creation.
+- Account deactivation.
+- Role changes.
+- Permission changes.
+- Content creation and deletion.
+- Content publication.
+- Enquiry status changes.
+- Website settings changes.
+
+Audit logs shall include:
+
+- Actor identifier where available.
+- Action.
+- Entity type.
+- Entity identifier.
+- Timestamp.
+- Request correlation identifier.
+- Safe event metadata.
+
+Never log passwords, raw session tokens,
+reset tokens or infrastructure credentials.
+
+---
+
+## 21. Dependency Security
+
+- Use supported dependency versions.
+- Commit package lock files.
+- Review dependency changes.
+- Run dependency vulnerability checks.
+- Enable Dependabot where appropriate.
+- Apply security patches.
+- Remove unused dependencies.
+- Review third-party packages before installation.
+
+Do not apply breaking dependency updates
+automatically without testing.
+
+---
+
+## 22. Infrastructure Security
+
+- HTTPS for all production traffic.
+- Restricted firewall rules.
+- Private database connectivity.
+- Restricted SSH access where applicable.
+- Secure container configuration.
+- Non-root application processes where practical.
+- Protected production deployment credentials.
+- Automated backups.
+- Production monitoring.
+- Regular operating system updates.
+
+---
+
+## 23. Security Testing
+
+Test for:
+
+- Broken access control.
+- Authentication bypass.
+- SQL injection.
+- Cross-site scripting.
+- CSRF.
+- Session fixation.
+- Session expiration.
+- Password reset abuse.
+- Brute-force protection.
+- Insecure file uploads.
+- Path traversal.
+- Information disclosure.
+- Misconfigured CORS.
+- Sensitive data exposure.
+- Unsafe redirects.
+- Dependency vulnerabilities.
+
+Security testing shall be conducted only
+against authorized environments.
+
+---
+
+## 24. Incident Response
+
+If a security incident occurs:
+
+1. Identify and document the issue.
+2. Restrict affected access.
+3. Preserve relevant evidence securely.
+4. Revoke compromised sessions or credentials.
+5. Assess the affected systems and data.
+6. Apply and test corrective measures.
+7. Restore normal operation safely.
+8. Notify responsible stakeholders.
+9. Meet applicable reporting obligations.
+10. Document preventive improvements.
+
+---
+
+## 25. Security Release Checklist
+
+- [ ] HTTPS configured.
+- [ ] Password hashing verified.
+- [ ] Session security verified.
+- [ ] CSRF protection verified.
+- [ ] RBAC tested.
+- [ ] File uploads validated.
+- [ ] Rate limiting configured.
+- [ ] Security headers configured.
+- [ ] CORS reviewed.
+- [ ] Database access restricted.
+- [ ] Secrets protected.
+- [ ] Dependency vulnerabilities reviewed.
+- [ ] Audit logging enabled.
+- [ ] Backups configured.
+- [ ] Recovery tested.
+- [ ] Security review completed.
+
+---
+
+## 26. Future Security Enhancements
+
+- Multi-factor authentication.
+- Advanced bot protection.
+- Centralized security monitoring.
+- Automated access reviews.
+- Dedicated security event alerting.
+- Web application firewall integration.
+
+---
+
+## 27. Pending Approvals
+
+- Final permission matrix.
+- Session timeout policy.
+- Password recovery token lifetime.
+- Upload restrictions.
+- Data retention periods.
+- Privacy policy.
+- Production security configuration.
+- Incident response ownership.
+
+---
+
+## 28. References
+
+- Original SRS v2.0, Section 19
+- OWASP Top 10
+- OWASP Application Security Verification Standard
+- OWASP Cheat Sheet Series
+- ARCHITECTURE.md
+- DATABASE.md
+- API.md
+
+---
+
+End of Document
