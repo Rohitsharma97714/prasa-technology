@@ -109,3 +109,143 @@ export const servicesSectionContent = {
     href: "/services",
   },
 } as const;
+
+
+/* ========================================
+   Why Choose Us Section
+======================================== */
+
+export type BenefitIconKey =
+  | "target"
+  | "technology"
+  | "security"
+  | "scalability"
+  | "communication"
+  | "support";
+
+export interface BenefitItem {
+  title: string;
+  description: string;
+  iconKey: BenefitIconKey;
+}
+
+export const whyChooseContent = {
+  eyebrow: "Why Choose Us",
+
+  title: "Technology Built Around Your Business",
+
+  description:
+    "We combine modern technology, thoughtful planning and a business-focused approach to create reliable digital solutions.",
+} as const;
+
+export const benefits: BenefitItem[] = [
+  {
+    title: "Business-Focused Approach",
+    description:
+      "We focus on understanding your business objectives and creating technology solutions aligned with your requirements.",
+    iconKey: "target",
+  },
+  {
+    title: "Modern Technologies",
+    description:
+      "We use modern development tools, frameworks and engineering practices to build effective digital solutions.",
+    iconKey: "technology",
+  },
+  {
+    title: "Security & Reliability",
+    description:
+      "We consider security, performance and reliability throughout the software development lifecycle.",
+    iconKey: "security",
+  },
+  {
+    title: "Scalable Solutions",
+    description:
+      "Our solutions are designed to accommodate evolving business requirements and future growth.",
+    iconKey: "scalability",
+  },
+  {
+    title: "Transparent Communication",
+    description:
+      "We aim to maintain clear communication, collaborative planning and visibility throughout project development.",
+    iconKey: "communication",
+  },
+  {
+    title: "Dedicated Support",
+    description:
+      "Our approach includes ongoing assistance, maintenance and improvements based on project requirements.",
+    iconKey: "support",
+  },
+];
+
+/* ========================================
+   Working Process Section
+======================================== */
+
+export type ProcessIconKey =
+  | "analyze"
+  | "plan"
+  | "develop"
+  | "test"
+  | "deploy"
+  | "support";
+
+export interface ProcessItem {
+  step: number;
+  title: string;
+  description: string;
+  iconKey: ProcessIconKey;
+}
+
+export const workingProcessContent = {
+  eyebrow: "How We Work",
+
+  title: "Our Development Process",
+
+  description:
+    "A structured development approach that transforms business requirements into practical digital solutions, from initial consultation to ongoing support.",
+} as const;
+
+export const processSteps: ProcessItem[] = [
+  {
+    step: 1,
+    title: "Analyze",
+    description:
+      "Understand your business, objectives, challenges and project requirements.",
+    iconKey: "analyze",
+  },
+  {
+    step: 2,
+    title: "Plan",
+    description:
+      "Define the project scope, technical strategy, architecture and development roadmap.",
+    iconKey: "plan",
+  },
+  {
+    step: 3,
+    title: "Design & Develop",
+    description:
+      "Create user-focused designs and implement the solution using suitable technologies.",
+    iconKey: "develop",
+  },
+  {
+    step: 4,
+    title: "Test",
+    description:
+      "Validate functionality, usability, performance, security and compatibility.",
+    iconKey: "test",
+  },
+  {
+    step: 5,
+    title: "Deploy",
+    description:
+      "Prepare the production environment and launch the solution after validation.",
+    iconKey: "deploy",
+  },
+  {
+    step: 6,
+    title: "Support",
+    description:
+      "Provide maintenance, technical assistance and improvements according to agreed requirements.",
+    iconKey: "support",
+  },
+];
