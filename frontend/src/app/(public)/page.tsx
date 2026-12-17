@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { HeroSection } from "@/components/public/home/HeroSection";
 import { CompanyIntro } from "@/components/public/home/CompanyIntro";
 import { ServicesSection } from "@/components/public/home/ServicesSection";
+import { WhyChooseSection } from "@/components/public/home/WhyChooseSection";
+import { WorkingProcess } from "@/components/public/home/WorkingProcess";
 
 import { siteConfig } from "@/config/site";
 
@@ -29,6 +31,10 @@ export default function HomePage() {
       <CompanyIntro />
 
       <ServicesSection />
+
+      <WhyChooseSection />
+
+      <WorkingProcess />
     </>
   );
 }
