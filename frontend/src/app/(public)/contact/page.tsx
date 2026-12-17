@@ -2,34 +2,52 @@
 import type { Metadata } from "next";
 
 import { PageHero } from "@/components/shared/PageHero";
-import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
+import { Container } from "@/components/shared/Container";
+import { Section } from "@/components/shared/Section";
+
+import { EnquiryForm } from "@/components/forms/EnquiryForm";
+import { ContactInformation } from "@/components/public/contact/ContactInformation";
+
+import { FAQSection } from "@/components/public/home/FAQSection";
+
+import { getServices } from "@/services/content.service";
 
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Connect with PRASA Technology to discuss your business and technology requirements.",
+    "Contact PRASA Technology to discuss technology services, business enquiries and digital solutions.",
   robots: {
     index: false,
     follow: false,
   },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const services = await getServices();
+
   return (
     <>
       <PageHero
         eyebrow="Get in Touch"
         title="Contact Us"
-        description="Connect with our team to discuss your technology requirements."
-        breadcrumbs={[
-          { label: "Contact Us" },
-        ]}
+        description="Discuss your technology requirements, business enquiries and digital transformation goals."
+        breadcrumbs={[{ label: "Contact Us" }]}
       />
 
-      <PagePlaceholder
-        title="Connect With Our Team"
-        description="The contact enquiry form and verified company contact information will be added here."
-      />
+      <Section background="light-gray" spacing="lg">
+        <Container>
+          <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr] lg:gap-12">
+            <EnquiryForm
+              services={services}
+              source="CONTACT_FORM"
+            />
+
+            <ContactInformation />
+          </div>
+        </Container>
+      </Section>
+
+      <FAQSection />
     </>
   );
 }
