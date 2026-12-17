@@ -1,6 +1,10 @@
 
 import { siteConfig } from "@/config/site";
 
+/* ========================================
+   Homepage Hero Content
+======================================== */
+
 export const heroContent = {
   eyebrow: "Technology. Innovation. Solutions.",
 
@@ -23,6 +27,10 @@ export const heroContent = {
     href: "/services",
   },
 } as const;
+
+/* ========================================
+   Hero Highlights
+======================================== */
 
 export type HeroHighlightIcon =
   | "code"
@@ -55,3 +63,49 @@ export const heroHighlights: HeroHighlight[] = [
     iconKey: "innovation",
   },
 ];
+
+/* ========================================
+   Company Introduction
+======================================== */
+
+export const companyIntroContent = {
+  eyebrow: "Who We Are",
+
+  title: "Your Technology Partner for Digital Growth",
+
+  description:
+    "PRASA Technology Private Limited brings technology and innovation together to create digital solutions tailored to modern business needs.",
+
+  secondaryDescription:
+    "From building web and mobile applications to strengthening digital presence and protecting business systems, our approach focuses on delivering reliable, scalable and practical technology solutions.",
+
+  highlights: [
+    "Business-focused digital solutions",
+    "Modern development practices",
+    "Security-focused technology approach",
+    "Scalable and reliable solutions",
+  ],
+
+  action: {
+    label: "More About Us",
+    href: "/about",
+  },
+} as const;
+
+/* ========================================
+   Homepage Services Section
+======================================== */
+
+export const servicesSectionContent = {
+  eyebrow: "What We Offer",
+
+  title: "Our Technology Services",
+
+  description:
+    "Explore our comprehensive range of technology and digital services designed to support evolving business needs.",
+
+  action: {
+    label: "Explore All Services",
+    href: "/services",
+  },
+} as const;
