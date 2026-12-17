@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { Header } from "@/components/shared/Header";
 import { Footer } from "@/components/shared/Footer";
+import { CookieConsent } from "@/components/shared/CookieConsent";
+import { OrganizationSchema } from "@/components/shared/OrganizationSchema";
 
 interface PublicLayoutProps {
   children: ReactNode;
@@ -13,19 +15,15 @@ export default function PublicLayout({
 }: PublicLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
-
-      {/* Accessible Skip Navigation */}
       <a
         href="#main-content"
-        className="sr-only z-[100] rounded-md bg-primary px-5 py-3 font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-navy"
+        className="sr-only z-[100] rounded-md bg-primary px-5 py-3 font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to main content
       </a>
 
-      {/* Shared Public Header */}
       <Header />
 
-      {/* Dynamic Page Content */}
       <main
         id="main-content"
         tabIndex={-1}
@@ -34,10 +32,11 @@ export default function PublicLayout({
         {children}
       </main>
 
-      {/* Shared Public Footer */}
       <Footer />
 
+      <CookieConsent />
+
+      <OrganizationSchema />
     </div>
   );
 }
-

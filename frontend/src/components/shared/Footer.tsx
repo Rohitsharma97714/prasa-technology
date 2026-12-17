@@ -1,4 +1,6 @@
-
+import {
+  CookieSettingsButton,
+} from "@/components/shared/CookieConsent";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -292,6 +294,9 @@ export function Footer() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <CookieSettingsButton />
+                </li>
               </ul>
             </nav>
           </div>

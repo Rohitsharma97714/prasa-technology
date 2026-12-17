@@ -1,6 +1,4 @@
 
-import type { Metadata } from "next";
-
 import { PageHero } from "@/components/shared/PageHero";
 import { Container } from "@/components/shared/Container";
 import { Section } from "@/components/shared/Section";
@@ -10,16 +8,15 @@ import { BlogExplorer } from "@/components/public/blog/BlogExplorer";
 import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { getBlogPosts } from "@/services/content.service";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Insights",
   description:
     "Explore technology articles, digital transformation insights and business technology guidance.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/blog",
+  index: false,
+});
 
 export default async function BlogPage() {
   const posts = await getBlogPosts();

@@ -1,6 +1,4 @@
 
-import type { Metadata } from "next";
-
 import { PageHero } from "@/components/shared/PageHero";
 import { Container } from "@/components/shared/Container";
 import { Section } from "@/components/shared/Section";
@@ -11,16 +9,14 @@ import { ContactInformation } from "@/components/public/contact/ContactInformati
 import { FAQSection } from "@/components/public/home/FAQSection";
 
 import { getServices } from "@/services/content.service";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Contact Us",
   description:
     "Contact PRASA Technology to discuss technology services, business enquiries and digital solutions.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const services = await getServices();
