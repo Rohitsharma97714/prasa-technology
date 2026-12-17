@@ -13,34 +13,18 @@ import Link from "next/link";
 import {
   ArrowRight,
   ChevronDown,
-  CodeXml,
-  Smartphone,
-  ChartNoAxesCombined,
-  FileText,
-  ShieldCheck,
-  Server,
-  type LucideIcon,
 } from "lucide-react";
 
 import {
   serviceNavigation,
   isNavigationActive,
-  type ServiceIconKey,
 } from "@/config/navigation";
+
+import { serviceIcons } from "@/config/service-icons";
 
 import { cn } from "@/lib/utils";
 
-const serviceIcons: Record<
-  ServiceIconKey,
-  LucideIcon
-> = {
-  code: CodeXml,
-  smartphone: Smartphone,
-  marketing: ChartNoAxesCombined,
-  content: FileText,
-  security: ShieldCheck,
-  server: Server,
-};
+
 
 interface ServicesDropdownProps {
   pathname: string;
