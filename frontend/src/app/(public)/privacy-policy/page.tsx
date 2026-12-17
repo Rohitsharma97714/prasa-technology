@@ -1,32 +1,16 @@
+import { LegalPage } from "@/components/shared/LegalPage";
+import { legalDocuments } from "@/config/legal";
+import { createPageMetadata } from "@/lib/seo";
 
-import type { Metadata } from "next";
+const document = legalDocuments.privacy;
 
-import { PageHero } from "@/components/shared/PageHero";
-import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
-
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export const metadata = createPageMetadata({
+  title: document.title,
+  description: document.description,
+  path: document.path,
+  index: false,
+});
 
 export default function PrivacyPolicyPage() {
-  return (
-    <>
-      <PageHero
-        eyebrow="Legal Information"
-        title="Privacy Policy"
-        breadcrumbs={[
-          { label: "Privacy Policy" },
-        ]}
-      />
-
-      <PagePlaceholder
-        title="Privacy Policy Pending"
-        description="The approved privacy policy will be published here before the website launches."
-      />
-    </>
-  );
+  return <LegalPage document={document} />;
 }

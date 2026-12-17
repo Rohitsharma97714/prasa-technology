@@ -26,9 +26,9 @@ export function HeroSection() {
         >
           <div className="absolute inset-0 bg-linear-to-br from-navy via-navy to-primary/50" />
 
-          <div className="absolute -right-40 -top-40 size-[500px] rounded-full bg-primary/30 blur-[120px]" />
+          <div className="absolute -right-40 -top-40 hidden size-[500px] rounded-full bg-primary/30 blur-[120px] lg:block" />
 
-          <div className="absolute -bottom-40 -left-40 size-[400px] rounded-full bg-primary/20 blur-[100px]" />
+          <div className="absolute -bottom-40 -left-40 hidden size-[400px] rounded-full bg-primary/20 blur-[100px] lg:block" />
 
           <div
             className="absolute inset-0 opacity-[0.04]"

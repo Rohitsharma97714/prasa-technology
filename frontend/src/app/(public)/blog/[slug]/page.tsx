@@ -1,4 +1,4 @@
-
+import { createPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -36,14 +36,13 @@ export async function generateMetadata({
     notFound();
   }
 
-  return {
-    title: post.title,
-    description: post.excerpt,
-    robots: {
-      index: false,
-      follow: false,
-    },
-  };
+  return createPageMetadata({
+  title: post.title,
+  description: post.excerpt,
+  path: `/blog/${post.slug}`,
+  type: "article",
+  index: false,
+});
 }
 
 export default async function BlogDetailPage({

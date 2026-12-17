@@ -1,4 +1,4 @@
-
+import { createPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
 import { notFound } from "next/navigation";
@@ -56,16 +56,11 @@ export async function generateMetadata({
     notFound();
   }
 
-  return {
-    title: service.title,
-
-    description: service.shortDescription,
-
-    robots: {
-      index: false,
-      follow: false,
-    },
-  };
+  return createPageMetadata({
+  title: service.title,
+  description: service.shortDescription,
+  path: `/services/${service.slug}`,
+});
 }
 
 export default async function ServiceDetailPage({

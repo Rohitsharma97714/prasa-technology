@@ -1,6 +1,4 @@
 
-import type { Metadata } from "next";
-
 import { PageHero } from "@/components/shared/PageHero";
 import { Container } from "@/components/shared/Container";
 import { Section } from "@/components/shared/Section";
@@ -9,18 +7,14 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { ServiceCard } from "@/components/public/services/ServiceCard";
 
 import { getServices } from "@/services/content.service";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Our Services",
-
   description:
     "Explore web development, app development, digital marketing, content writing, cyber security and IT solutions.",
-
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/services",
+});
 
 export default async function ServicesPage() {
   const services = await getServices();

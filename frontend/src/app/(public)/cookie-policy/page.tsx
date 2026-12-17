@@ -1,32 +1,16 @@
+import { LegalPage } from "@/components/shared/LegalPage";
+import { legalDocuments } from "@/config/legal";
+import { createPageMetadata } from "@/lib/seo";
 
-import type { Metadata } from "next";
+const document = legalDocuments.cookies;
 
-import { PageHero } from "@/components/shared/PageHero";
-import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
-
-export const metadata: Metadata = {
-  title: "Cookie Policy",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export const metadata = createPageMetadata({
+  title: document.title,
+  description: document.description,
+  path: document.path,
+  index: false,
+});
 
 export default function CookiePolicyPage() {
-  return (
-    <>
-      <PageHero
-        eyebrow="Legal Information"
-        title="Cookie Policy"
-        breadcrumbs={[
-          { label: "Cookie Policy" },
-        ]}
-      />
-
-      <PagePlaceholder
-        title="Cookie Policy Pending"
-        description="The approved cookie policy will be published after the website's cookie and consent requirements are finalized."
-      />
-    </>
-  );
+  return <LegalPage document={document} />;
 }

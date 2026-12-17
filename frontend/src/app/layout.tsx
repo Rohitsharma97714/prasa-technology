@@ -1,6 +1,9 @@
 
 import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
+
+import { seoConfig } from "@/config/seo";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -17,13 +20,38 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(seoConfig.siteUrl),
+
   title: {
-    default: "PRASA Technology | Technology & Digital Solutions",
+    default: seoConfig.defaultTitle,
     template: "%s | PRASA Technology",
   },
-  description:
-    "PRASA Technology delivers modern digital solutions through web development, app development, digital marketing, content writing, cybersecurity and IT services.",
-  applicationName: "PRASA Technology",
+
+  description: seoConfig.defaultDescription,
+
+  applicationName: seoConfig.siteName,
+
+  keywords: [...seoConfig.keywords],
+
+  robots: {
+    index: seoConfig.indexingEnabled,
+    follow: seoConfig.indexingEnabled,
+  },
+
+  openGraph: {
+    type: "website",
+    siteName: seoConfig.siteName,
+    locale: seoConfig.locale,
+    title: seoConfig.defaultTitle,
+    description: seoConfig.defaultDescription,
+    url: seoConfig.siteUrl,
+  },
+
+  twitter: {
+    card: "summary",
+    title: seoConfig.defaultTitle,
+    description: seoConfig.defaultDescription,
+  },
 };
 
 export default function RootLayout({

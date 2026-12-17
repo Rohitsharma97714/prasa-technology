@@ -1,6 +1,4 @@
 
-import type { Metadata } from "next";
-
 import { HeroSection } from "@/components/public/home/HeroSection";
 import { CompanyIntro } from "@/components/public/home/CompanyIntro";
 import { ServicesSection } from "@/components/public/home/ServicesSection";
@@ -13,20 +11,13 @@ import { FAQSection } from "@/components/public/home/FAQSection";
 import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { siteConfig } from "@/config/site";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: {
-    absolute:
-      "PRASA Technology | Technology & Digital Solutions",
-  },
-
+export const metadata = createPageMetadata({
+  title: "Technology & Digital Solutions",
   description: siteConfig.description,
-
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/",
+});
 
 export default function HomePage() {
   return (

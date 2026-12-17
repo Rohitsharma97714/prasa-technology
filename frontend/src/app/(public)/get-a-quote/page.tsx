@@ -1,6 +1,4 @@
 
-import type { Metadata } from "next";
-
 import { PageHero } from "@/components/shared/PageHero";
 import { Container } from "@/components/shared/Container";
 import { Section } from "@/components/shared/Section";
@@ -11,16 +9,14 @@ import { ContactInformation } from "@/components/public/contact/ContactInformati
 import { WorkingProcess } from "@/components/public/home/WorkingProcess";
 
 import { getServices } from "@/services/content.service";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Get a Quote",
   description:
     "Share your project requirements with PRASA Technology and request a technology service quotation.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/get-a-quote",
+});
 
 export default async function GetQuotePage() {
   const services = await getServices();

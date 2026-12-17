@@ -1,4 +1,4 @@
-
+import { createPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FolderOpen } from "lucide-react";
@@ -26,14 +26,12 @@ export async function generateMetadata({
 
   if (!project) notFound();
 
-  return {
-    title: project.title,
-    description: project.shortDescription,
-    robots: {
-      index: false,
-      follow: false,
-    },
-  };
+  return createPageMetadata({
+  title: project.title,
+  description: project.shortDescription,
+  path: `/projects/${project.slug}`,
+  index: false,
+});
 }
 
 export default async function ProjectDetailPage({

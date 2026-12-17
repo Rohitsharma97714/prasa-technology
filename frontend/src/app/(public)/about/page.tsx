@@ -1,5 +1,4 @@
-
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 import { PageHero } from "@/components/shared/PageHero";
 import { Container } from "@/components/shared/Container";
@@ -15,17 +14,12 @@ import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { aboutContent } from "@/config/about";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "About Us",
-
   description:
-    "Learn about PRASA Technology Private Limited, our mission, vision, values and approach to digital solutions.",
-
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+    "Learn about PRASA Technology, our mission, vision, values and approach to technology solutions.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
