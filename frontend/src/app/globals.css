@@ -51,8 +51,9 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
-  }
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
 
   body {
     background-color: #FFFFFF;
