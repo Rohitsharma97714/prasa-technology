@@ -249,3 +249,219 @@ export const processSteps: ProcessItem[] = [
     iconKey: "support",
   },
 ];
+
+
+/* ========================================
+   Featured Projects
+======================================== */
+
+export const featuredProjectsContent = {
+  eyebrow: "Our Work",
+  title: "Featured Projects",
+  description:
+    "Explore how technology can address business challenges and create meaningful digital experiences.",
+  action: {
+    label: "Explore Our Work",
+    href: "/projects",
+  },
+} as const;
+
+/* ========================================
+   Technology Stack
+======================================== */
+
+export type TechnologyIconKey =
+  | "frontend"
+  | "backend"
+  | "database"
+  | "mobile"
+  | "development"
+  | "quality";
+
+export interface TechnologyCategory {
+  title: string;
+  iconKey: TechnologyIconKey;
+  technologies: string[];
+}
+
+export const technologyStackContent = {
+  eyebrow: "Technology Stack",
+  title: "Technologies That Power Digital Solutions",
+  description:
+    "Modern tools and engineering practices used or planned for our digital development solutions.",
+} as const;
+
+export const technologyCategories: TechnologyCategory[] = [
+  {
+    title: "Frontend Development",
+    iconKey: "frontend",
+    technologies: [
+      "React",
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+    ],
+  },
+  {
+    title: "Backend Development",
+    iconKey: "backend",
+    technologies: [
+      "Node.js",
+      "NestJS",
+      "REST APIs",
+    ],
+  },
+  {
+    title: "Database & Storage",
+    iconKey: "database",
+    technologies: [
+      "PostgreSQL",
+      "Prisma ORM",
+    ],
+  },
+  {
+    title: "Mobile & Web Experiences",
+    iconKey: "mobile",
+    technologies: [
+      "Responsive Web",
+      "Progressive Web Apps",
+    ],
+  },
+  {
+    title: "Development & DevOps",
+    iconKey: "development",
+    technologies: [
+      "Git",
+      "GitHub",
+      "Docker",
+      "GitHub Actions",
+    ],
+  },
+  {
+    title: "Testing & Quality",
+    iconKey: "quality",
+    technologies: [
+      "Jest",
+      "Playwright",
+      "ESLint",
+    ],
+  },
+];
+
+/* ========================================
+   Testimonials
+======================================== */
+
+export interface TestimonialItem {
+  id: string;
+  name: string;
+  designation?: string;
+  company?: string;
+  quote: string;
+}
+
+export const testimonialsContent = {
+  eyebrow: "Client Experiences",
+  title: "What Our Clients Say",
+  description:
+    "Feedback from businesses that have worked with PRASA Technology.",
+} as const;
+
+// Add only genuine testimonials approved for publication.
+export const testimonials: TestimonialItem[] = [];
+
+/* ========================================
+   Frequently Asked Questions
+======================================== */
+
+export interface FAQItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export const faqContent = {
+  eyebrow: "Common Questions",
+  title: "Frequently Asked Questions",
+  description:
+    "Find answers to common questions about our services and project development approach.",
+} as const;
+
+export const faqItems: FAQItem[] = [
+  {
+    id: "services",
+    question:
+      "What services does PRASA Technology offer?",
+    answer:
+      "Our service categories include web development, app development, digital marketing and SEO, content writing, cyber security and IT solutions.",
+  },
+  {
+    id: "quote",
+    question: "How do I request a project quote?",
+    answer:
+      "You can visit our Get a Quote page to share your project requirements and contact information. The team can then discuss the scope and suitable next steps.",
+  },
+  {
+    id: "timeline",
+    question: "How long does a project take?",
+    answer:
+      "Project timelines depend on the scope, complexity, required features and approval process. An estimated timeline can be established after reviewing your requirements.",
+  },
+  {
+    id: "cost",
+    question: "How much does a project cost?",
+    answer:
+      "Project costs depend on the requirements, technologies, integrations and support needs. A detailed quotation can be prepared after the initial project discussion.",
+  },
+  {
+    id: "responsive",
+    question:
+      "Can you develop mobile-friendly websites?",
+    answer:
+      "Responsive design is part of our proposed web development approach, helping websites adapt to different screen sizes and devices.",
+  },
+  {
+    id: "security",
+    question:
+      "How do you approach website and application security?",
+    answer:
+      "Our development approach considers secure authentication, input validation, access control, dependency management and other safeguards appropriate to the project.",
+  },
+  {
+    id: "support",
+    question:
+      "Do you provide maintenance and ongoing support?",
+    answer:
+      "Maintenance, technical assistance and future improvements can be included according to the agreed project scope and support requirements.",
+  },
+  {
+    id: "existing-website",
+    question:
+      "Can you improve an existing website or application?",
+    answer:
+      "Existing systems can be reviewed to identify opportunities for improvements in design, functionality, performance and maintainability.",
+  },
+];
+
+/* ========================================
+   Contact CTA
+======================================== */
+
+export const contactCTAContent = {
+  eyebrow: "Let's Work Together",
+
+  title: "Ready to Transform Your Business?",
+
+  description:
+    "Whether you are planning a new digital project or improving an existing solution, let's discuss how technology can support your business goals.",
+
+  primaryAction: {
+    label: "Get a Quote",
+    href: siteConfig.quotePath,
+  },
+
+  secondaryAction: {
+    label: "Contact Us",
+    href: siteConfig.contactPath,
+  },
+} as const;
