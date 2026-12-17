@@ -2,34 +2,50 @@
 import type { Metadata } from "next";
 
 import { PageHero } from "@/components/shared/PageHero";
-import { PagePlaceholder } from "@/components/shared/PagePlaceholder";
+import { Container } from "@/components/shared/Container";
+import { Section } from "@/components/shared/Section";
+import { SectionHeading } from "@/components/shared/SectionHeading";
+
+import { BlogExplorer } from "@/components/public/blog/BlogExplorer";
+import { ContactCTA } from "@/components/public/home/ContactCTA";
+
+import { getBlogPosts } from "@/services/content.service";
 
 export const metadata: Metadata = {
   title: "Insights",
   description:
-    "Explore technology articles, digital trends and business insights from PRASA Technology.",
+    "Explore technology articles, digital transformation insights and business technology guidance.",
   robots: {
     index: false,
     follow: false,
   },
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getBlogPosts();
+
   return (
     <>
       <PageHero
         eyebrow="Knowledge & Innovation"
         title="Insights"
-        description="Explore technology, digital transformation and business insights."
-        breadcrumbs={[
-          { label: "Insights" },
-        ]}
+        description="Explore technology trends, practical guidance and digital business insights."
+        breadcrumbs={[{ label: "Insights" }]}
       />
 
-      <PagePlaceholder
-        title="Latest Insights"
-        description="Published articles, categories, tags and blog search functionality will be available here."
-      />
+      <Section background="light-gray" spacing="lg">
+        <Container>
+          <SectionHeading
+            eyebrow="Knowledge Centre"
+            title="Latest Articles & Insights"
+            description="Discover perspectives on technology, innovation and digital business."
+          />
+
+          <BlogExplorer posts={posts} />
+        </Container>
+      </Section>
+
+      <ContactCTA />
     </>
   );
 }
