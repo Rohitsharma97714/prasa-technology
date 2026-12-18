@@ -264,6 +264,32 @@ From backend:
 These commands depend on the actual scripts,
 workspace setup and installed framework versions.
 
+### Implemented Local Commands
+
+The root npm workspaces are `frontend` and `backend`. Create both local
+environment files from their `.env.example` files, then use:
+
+```powershell
+npm install
+npm run db:up
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+npm run dev:backend
+```
+
+The default `npm run dev` continues to run Next.js. The backend runs on port
+4000; Prisma CLI commands run in the backend workspace and use its ignored
+`backend\.env`. Keep its database credentials aligned with root `.env`, which
+Docker Compose reads. `npm run db:down` stops PostgreSQL without removing the
+persistent `prasa_postgres_data` volume.
+
+Backend migrations are development migrations (`prisma migrate dev`) and must
+be reviewed before applying. Production migration deployment is available as
+`npm run prisma:deploy --workspace=backend`; no reset or volume deletion
+command is provided.
+
 ---
 
 ## 10. Production Architecture

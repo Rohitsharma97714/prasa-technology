@@ -625,7 +625,17 @@ Stakeholder Approval:
 
 ---
 
-## 26. References
+## 26. Implemented Foundation Tests
+
+The backend currently includes focused tests for environment validation,
+optional SMTP/storage configuration, standardized error handling, success and
+paginated response formatting, no-content responses, request validation,
+request IDs, application initialization, and health liveness/readiness
+including database-unavailable behavior. Backend unit tests use mocks; health
+end-to-end tests do not connect to or modify a database. Run
+`npm run test:backend` and `npm run test:e2e:backend` from the repository root.
+
+## 27. References
 
 - Original SRS v2.0, Sections 20, 22 and 29
 - ARCHITECTURE.md

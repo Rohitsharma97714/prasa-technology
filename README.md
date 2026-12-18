@@ -51,3 +51,36 @@ Modular Monolithic Architecture
 ## Development Status
 
 Under Development
+
+## Local Development
+
+Requirements: Node.js 24, npm 11, and Docker Compose.
+
+From the repository root in PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend\.env.example backend\.env
+npm install
+npm run db:up
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+```
+
+Replace the placeholder PostgreSQL password and backend secrets in both
+environment files with matching local values before starting the database.
+Use unique random values for `SESSION_SECRET` and `REVALIDATION_SECRET`.
+The development database is persistent; `npm run db:down` stops its container
+without deleting its volume.
+
+Start the public frontend with `npm run dev` (the default), or start the backend
+with `npm run dev:backend`. The backend listens on port 4000, exposes
+`/api/v1/health/live` and `/api/v1/health/ready`, and serves development Swagger
+documentation at `/api/docs`.
+
+Run backend tests with `npm run test:backend` and `npm run test:e2e:backend`.
+`npm run check` validates both workspaces. The initial backend phase provides
+infrastructure and health checks only; authentication, admin APIs, business
+CRUD, enquiry submission, email delivery, and storage integrations are not
+implemented.

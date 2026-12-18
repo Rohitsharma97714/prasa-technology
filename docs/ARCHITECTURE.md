@@ -117,6 +117,15 @@ if justified by actual business or technical requirements.
 Exact dependency versions shall be finalized
 during application initialization.
 
+### Implemented Foundation
+
+The current backend workspace is a NestJS 11 modular monolith using strict
+TypeScript, PostgreSQL, Prisma ORM 6.19, global configuration validation,
+request validation, request IDs, structured logging, standardized API
+responses, Helmet, explicit CORS, cookies, throttling, and development Swagger.
+The implemented backend module is health; other business and administrative
+modules remain intentionally unexposed until their security controls are ready.
+
 ---
 
 ## 4. High-Level Design

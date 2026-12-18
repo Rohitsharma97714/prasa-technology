@@ -612,7 +612,58 @@ If a security incident occurs:
 
 ---
 
-## 28. References
+## 28. Implemented Foundation Controls
+
+The backend currently validates startup configuration, requires long session
+and revalidation secrets, restricts CORS to `FRONTEND_URL`, uses Helmet,
+limits JSON and URL-encoded bodies to 1 MB, parses cookies, applies a global
+rate limit (120 requests/minute in production and a higher local-development
+limit), redacts credential fields, bearer tokens and PostgreSQL URLs in
+structured logs, and returns safe standardized errors with request IDs.
+`FRONTEND_URL` must be an HTTP(S) origin without credentials, path, query or
+fragment. Swagger is enabled only outside production. Authentication, session
+cookies, CSRF, RBAC, and business APIs are intentionally not implemented in
+this foundation; this does not constitute a production-ready authenticated
+CMS.
+
+### Dependency audit snapshot (2026-12-18)
+
+`npm audit` reports 24 vulnerable dependency instances (21 moderate, 3 high);
+the instances correspond to six distinct advisories:
+
+- **High — GHSA-7589-6fvf-x4pw:** ReDoS in Effect's
+  `Schema.TemplateLiteral` compiled regex, affecting `effect@3.20.0`.
+  Dependency path: backend development dependency `prisma@7.10.1` →
+  `@prisma/config@7.10.1` → `effect@3.20.0`. Prisma's config package pins
+  Effect exactly at 3.20.0; Effect 3.22.1 is outside the affected range, but
+  no compatible Prisma 7 config release was available in this audit. The
+  installed Prisma CLI/config dependency is development-only in the lockfile;
+  the application does not directly import Effect. Nevertheless,
+  `npm audit --omit=dev` reports the same three high-severity dependency
+  instances through Prisma's optional peer relationship. This result is not
+  treated as resolved or harmless. Reachability from user-facing API requests
+  was not established; Prisma config parsing is the known local tool surface.
+- **Moderate — GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g:**
+  filesystem traversal after timeout, missing brace-expansion limits for
+  `ignore` patterns, and an absolute-ignore-pattern bypass in affected
+  `glob` versions. Affected paths include `glob@13.0.6` through
+  `@nestjs/cli@11.0.24` and `glob@7.2.3` through Jest 29's reporting,
+  configuration, runtime and test-exclusion packages.
+- **Moderate — GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4:** globparts
+  amplification denial of service and incorrect literal matching from
+  `minimatch.escape()`. Affected `minimatch@10.2.6` is nested under the
+  Nest CLI's `glob@13.0.6`.
+
+The glob and minimatch advisories are confined to development tooling in the
+current dependency tree; they are not dependencies of the API runtime. Their
+filesystem-pattern risks still apply when the affected CLI or test tooling
+processes patterns. `npm audit` offers no compatible non-breaking fix for this
+tree: its suggested remediation would downgrade Prisma to 6.12.0 or upgrade
+Nest CLI to 12.0.15. Neither was applied; no unverified override was added.
+Follow-up is required to adopt patched Prisma 7 configuration and compatible
+Nest/Jest tooling, then rerun both audit commands.
+
+## 29. References
 
 - Original SRS v2.0, Section 19
 - OWASP Top 10

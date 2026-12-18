@@ -703,6 +703,16 @@ may be implemented for published content changes.
 Internal endpoints shall not expose secrets
 or detailed infrastructure information.
 
+### Implemented Foundation
+
+The current backend exposes only `GET /api/v1/health/live` and
+`GET /api/v1/health/ready`. Readiness returns HTTP 503 when PostgreSQL cannot be
+queried. Responses use the standardized success envelope; errors include the
+request ID and do not expose internal exceptions. Paginated results retain the
+documented `data` and `meta` shape. Development Swagger is available at
+`/api/docs`; it is disabled in production. No business or administrative
+endpoints are currently operational.
+
 ---
 
 ## 11. Pagination
