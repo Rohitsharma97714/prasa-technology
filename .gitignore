@@ -8,6 +8,7 @@ build/
 out/
 .turbo/
 *.tsbuildinfo
+backend/src/generated/prisma/
 
 # Environment variables
 .env
