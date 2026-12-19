@@ -54,6 +54,12 @@ async function bootstrap(): Promise<void> {
       )
       .setVersion('1.0.0')
       .addTag('health', 'Application and database health checks')
+      .addTag('auth', 'Administrator authentication and session management')
+      .addSecurity('session-cookie', {
+        type: 'apiKey',
+        in: 'cookie',
+        name: config.getOrThrow<string>('SESSION_COOKIE_NAME'),
+      })
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document, {

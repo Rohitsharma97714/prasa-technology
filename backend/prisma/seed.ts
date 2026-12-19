@@ -1,7 +1,10 @@
 import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { isEmail } from 'class-validator';
 
 import { PrismaClient } from '../src/generated/prisma/client';
+import { ARGON2ID_OPTIONS } from '../src/modules/auth/services/password.service';
+import { assertPasswordPolicy } from '../src/modules/auth/services/password-policy';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -63,8 +66,13 @@ const editorPermissions = [
 
 const adminPermissions = permissions
   .map(([code]) => code)
-  .filter(
-    (code) => !['users.manage', 'roles.manage', 'audit-logs.read'].includes(code),
+  .filter((code) =>
+    ![
+      'users.manage',
+      'roles.manage',
+      'audit-logs.read',
+      'enquiries.delete',
+    ].includes(code),
   );
 
 const services = [
@@ -146,6 +154,17 @@ async function seed(): Promise<void> {
     const permissionIdsForRole = mapping.codes
       .map((code) => permissionIds.get(code))
       .filter((id): id is string => id !== undefined);
+    if (mapping.role === 'ADMIN') {
+      const deleteEnquiriesPermissionId = permissionIds.get('enquiries.delete');
+      if (deleteEnquiriesPermissionId) {
+        await prisma.rolePermission.deleteMany({
+          where: {
+            roleId,
+            permissionId: deleteEnquiriesPermissionId,
+          },
+        });
+      }
+    }
     await prisma.rolePermission.createMany({
       data: permissionIdsForRole.map((permissionId) => ({
         roleId,
@@ -218,27 +237,54 @@ async function seedInitialAdmin(superAdminRoleId: string | undefined): Promise<v
     !email ||
     !fullName ||
     !password ||
-    password.length < 15
+    fullName.length > 120 ||
+    !isEmail(email) ||
+    password.length === 0
   ) {
     throw new Error(
-      'Provide ADMIN_FULL_NAME, ADMIN_EMAIL, and an ADMIN_PASSWORD of at least 15 characters.',
+      'Provide a valid ADMIN_FULL_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD.',
     );
   }
 
-  const passwordHash = await argon2.hash(password, {
-    type: argon2.argon2id,
-  });
-  await prisma.admin.upsert({
-    where: { email },
-    update: {},
-    create: {
-      fullName,
-      email,
-      passwordHash,
-      roleId: superAdminRoleId,
-      isActive: true,
+  assertPasswordPolicy(password);
+  const passwordHash = await argon2.hash(password, ARGON2ID_OPTIONS);
+  await prisma.$transaction(
+    async (transaction) => {
+      const existing = await transaction.admin.findUnique({
+        where: { email },
+        select: { roleId: true },
+      });
+      if (existing) {
+        if (existing.roleId === superAdminRoleId) {
+          console.info('Initial administrator is present.');
+          return;
+        }
+
+        throw new Error('Bootstrap email already belongs to another role.');
+      }
+
+      const existingSuperAdmin = await transaction.admin.findFirst({
+        where: { roleId: superAdminRoleId },
+        select: { id: true },
+      });
+      if (existingSuperAdmin) {
+        throw new Error(
+          'Refusing to create an additional bootstrap super administrator.',
+        );
+      }
+
+      await transaction.admin.create({
+        data: {
+          fullName,
+          email,
+          passwordHash,
+          roleId: superAdminRoleId,
+          isActive: true,
+        },
+      });
     },
-  });
+    { isolationLevel: 'Serializable' },
+  );
   console.info('Initial administrator is present.');
 }
 

@@ -48,7 +48,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const body: ApiError = {
       success: false,
       error: {
-        code: this.getErrorCode(status),
+        code: this.getErrorCode(status, exceptionResponse),
         message: this.getPublicMessage(status, exceptionResponse),
         ...(validationMessages.length > 0
           ? {
@@ -62,10 +62,21 @@ export class ApiExceptionFilter implements ExceptionFilter {
       requestId: request.requestId,
     };
 
+    response.setHeader('Cache-Control', 'no-store');
     response.status(status).json(body);
   }
 
-  private getErrorCode(status: number): string {
+  private getErrorCode(status: number, body: unknown): string {
+    if (
+      typeof body === 'object' &&
+      body !== null &&
+      'code' in body &&
+      typeof body.code === 'string' &&
+      /^[A-Z][A-Z0-9_]{2,63}$/.test(body.code)
+    ) {
+      return body.code;
+    }
+
     const codes: Record<number, string> = {
       [HttpStatus.BAD_REQUEST]: 'VALIDATION_ERROR',
       [HttpStatus.UNAUTHORIZED]: 'AUTHENTICATION_REQUIRED',

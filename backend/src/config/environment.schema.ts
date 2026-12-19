@@ -25,6 +25,31 @@ export const environmentSchema = Joi.object({
       return origin.origin;
     })
     .default('http://localhost:3000'),
+  SESSION_COOKIE_NAME: Joi.string()
+    .pattern(/^[A-Za-z0-9_-]{1,64}$/)
+    .default('prasa_admin_session'),
+  SESSION_IDLE_TIMEOUT_MINUTES: Joi.number()
+    .integer()
+    .min(1)
+    .max(480)
+    .default(30),
+  SESSION_ABSOLUTE_TIMEOUT_HOURS: Joi.number()
+    .integer()
+    .min(1)
+    .max(24)
+    .default(8),
+  AUTH_LOGIN_ACCOUNT_LIMIT: Joi.number().integer().min(1).max(20).default(5),
+  AUTH_LOGIN_ACCOUNT_WINDOW_MINUTES: Joi.number()
+    .integer()
+    .min(1)
+    .max(120)
+    .default(15),
+  PASSWORD_RESET_TOKEN_TTL_MINUTES: Joi.number()
+    .integer()
+    .min(5)
+    .max(60)
+    .default(15),
+  PASSWORD_RESET_DELIVERY_ENABLED: Joi.boolean().valid(false).default(false),
   SESSION_SECRET: Joi.string().min(32).required(),
   REVALIDATION_SECRET: Joi.string().min(32).required(),
   SMTP_HOST: Joi.string().allow('').default(''),

@@ -220,15 +220,21 @@ framework initialization.
 | AUTH-006 | Expired session | Access rejected |
 | AUTH-007 | Logout | Session revoked |
 | AUTH-008 | Reuse revoked session | Access rejected |
-| AUTH-009 | Forgot password | Generic response |
-| AUTH-010 | Valid reset token | Password updated |
-| AUTH-011 | Expired reset token | Request rejected |
-| AUTH-012 | Used reset token | Request rejected |
-| AUTH-013 | Concurrent reset attempts | Only one succeeds |
-| AUTH-014 | Password reset | Old sessions revoked |
+| AUTH-009 | Forgot password while delivery is disabled | HTTP 503; no token or email job; no account disclosure |
+| AUTH-010 | Valid reset token | Deferred until secure delivery is implemented |
+| AUTH-011 | Expired reset token | Deferred until secure delivery is implemented |
+| AUTH-012 | Used reset token | Deferred until secure delivery is implemented |
+| AUTH-013 | Concurrent reset attempts | Deferred until secure delivery is implemented |
+| AUTH-014 | Password reset | Deferred until secure delivery is implemented |
 | AUTH-015 | Repeated failed login | Throttling applied |
 | AUTH-016 | Session fixation attempt | Session rotated |
 | AUTH-017 | Missing CSRF token | Unsafe request rejected |
+
+The automated authentication end-to-end tests use an isolated Prisma mock and
+cover login, profile, logout, CSRF, password change, and the disabled reset
+response. They do not exercise PostgreSQL-backed authentication or reset-token
+delivery. Administrative and business CRUD authorization cases below remain
+future test scenarios because those endpoints are not implemented.
 
 ---
 
@@ -625,7 +631,7 @@ Stakeholder Approval:
 
 ---
 
-## 26. Implemented Foundation Tests
+## 26. Implemented Foundation and Authentication Tests
 
 The backend currently includes focused tests for environment validation,
 optional SMTP/storage configuration, standardized error handling, success and
@@ -634,6 +640,56 @@ request IDs, application initialization, and health liveness/readiness
 including database-unavailable behavior. Backend unit tests use mocks; health
 end-to-end tests do not connect to or modify a database. Run
 `npm run test:backend` and `npm run test:e2e:backend` from the repository root.
+
+Authentication tests cover Argon2id hashing and long/Unicode passphrases,
+local password-policy rejection, dummy verification for unknown accounts,
+session expiry and activity updates, session-bound CSRF validation, deny-by-
+default permission checks, login enumeration-safe responses, cookie-based
+login/profile/logout, profile DTO restrictions, password-change session
+revocation, untrusted-origin rejection, and disabled password-reset behavior.
+The backend unit tests and mocked HTTP end-to-end tests do not connect to a
+database. Run them from the repository root with `npm run test:backend` and
+`npm run test:e2e:backend`.
+
+### Real PostgreSQL Authentication Integration Tests
+
+The real authentication integration suite uses the real NestJS application,
+Prisma service, and PostgreSQL connection. It does not mock Prisma. It covers
+seed roles and permissions, bootstrap safeguards, login/session persistence,
+token hashing, CSRF and origin checks, current permission resolution, session
+expiry and revocation, profile restrictions, password changes and concurrent
+credential races, disabled password-reset responses, and safe audit records.
+
+Use a dedicated local PostgreSQL database named `prasa_test`, separate from
+the development database `prasa_db`. With the local Compose PostgreSQL service
+running, create the database once if it does not already exist:
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE prasa_test;"'
+```
+
+Copy `backend\test\integration.env.example` to `backend\.env.test` and set
+`TEST_DATABASE_URL` to the local PostgreSQL connection for `prasa_test`.
+Use an appropriate local database role and do not copy this value into
+`backend\.env` or the root `.env`. `.env.test` is ignored by Git. Do not use
+production data or a database containing non-test administrator records.
+
+Run the suite from the repository root:
+
+```powershell
+npm run test:integration --workspace=backend
+```
+
+The runner accepts only a local PostgreSQL host and the exact database name
+`prasa_test`, verifies `current_database()` before running database operations,
+overrides the child processes' `DATABASE_URL` with `TEST_DATABASE_URL`, and
+applies migrations with `prisma migrate deploy`. It never uses the development
+database URL as the integration target. The test setup creates generated
+temporary administrator credentials, confirms bootstrap passwords are not
+overwritten, and removes only integration-owned records identified by its
+fixture prefix. It refuses to run when `prasa_test` contains an unrelated
+administrator. The test database's seeded system roles and permissions remain
+available between runs; no container or database volume is deleted.
 
 ## 27. References
 

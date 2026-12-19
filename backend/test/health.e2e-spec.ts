@@ -40,6 +40,7 @@ describe('Application foundation (e2e)', () => {
   });
 
   beforeEach(() => {
+    prismaMock.$queryRaw.mockClear();
     prismaMock.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
   });
 
@@ -54,6 +55,7 @@ describe('Application foundation (e2e)', () => {
       data: { status: 'ok' },
     });
     expect(response.headers['x-request-id']).toBeTruthy();
+    expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('checks database connectivity for readiness', async () => {

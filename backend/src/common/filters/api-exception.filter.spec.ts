@@ -5,6 +5,7 @@ import { ApiExceptionFilter } from './api-exception.filter';
 describe('ApiExceptionFilter', () => {
   it('returns a safe standardized error with the request ID', () => {
     const response = {
+      setHeader: jest.fn(),
       status: jest.fn().mockReturnThis(),
       json: jest.fn(),
     };
@@ -23,6 +24,10 @@ describe('ApiExceptionFilter', () => {
     expect(response.status).toHaveBeenCalledWith(
       HttpStatus.SERVICE_UNAVAILABLE,
     );
+    expect(response.setHeader).toHaveBeenCalledWith(
+      'Cache-Control',
+      'no-store',
+    );
     expect(response.json).toHaveBeenCalledWith({
       success: false,
       error: {
@@ -35,6 +40,7 @@ describe('ApiExceptionFilter', () => {
 
   it('does not expose internal exception messages', () => {
     const response = {
+      setHeader: jest.fn(),
       status: jest.fn().mockReturnThis(),
       json: jest.fn(),
     };

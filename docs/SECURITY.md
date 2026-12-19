@@ -599,10 +599,9 @@ If a security incident occurs:
 
 ---
 
-## 27. Pending Approvals
+## 27. Pending Approvals and Unimplemented Policies
 
 - Final permission matrix.
-- Session timeout policy.
 - Password recovery token lifetime.
 - Upload restrictions.
 - Data retention periods.
@@ -621,12 +620,83 @@ rate limit (120 requests/minute in production and a higher local-development
 limit), redacts credential fields, bearer tokens and PostgreSQL URLs in
 structured logs, and returns safe standardized errors with request IDs.
 `FRONTEND_URL` must be an HTTP(S) origin without credentials, path, query or
-fragment. Swagger is enabled only outside production. Authentication, session
-cookies, CSRF, RBAC, and business APIs are intentionally not implemented in
-this foundation; this does not constitute a production-ready authenticated
-CMS.
+fragment. Swagger is enabled only outside production.
 
-### Dependency audit snapshot (2026-12-18)
+### Authentication and Authorization Implementation
+
+- Session tokens contain 256 bits of random entropy. Only SHA-256 token hashes
+  are stored in PostgreSQL. Session cookies are host-only, HttpOnly,
+  `SameSite=Lax`, `Path=/`, and Secure in production; raw tokens are never
+  returned in JSON.
+- Sessions use a 30-minute idle timeout and an eight-hour absolute lifetime.
+  Last activity writes are throttled to once per five minutes. Expired and
+  revoked session records are retained for seven days, then deleted by an
+  hourly cleanup task.
+- Session authentication checks administrator active status and resolves the
+  current role permissions from the database for every request. Role and
+  permission changes therefore affect the next request. There are no admin
+  deactivation, role-management, or business CRUD endpoints in this phase.
+- Global guards run after request throttling: session authentication, CSRF,
+  then permission checks. Public routes must carry explicit public metadata.
+  Authenticated-only endpoints are explicitly marked; any other protected
+  route without required permission metadata is denied.
+- State-changing requests require the exact configured `Origin` and
+  `X-CSRF-Token`; missing `Origin` is rejected. Pre-authentication tokens are
+  bound to a short-lived HttpOnly nonce cookie. Authenticated tokens are
+  HMAC-derived from the individual session token hash and compared in
+  constant time.
+- Login uses Argon2id with `memoryCost=19456`, `timeCost=2`, `parallelism=1`,
+  and `hashLength=32`. Passwords must contain at least 15 Unicode code points,
+  support spaces and Unicode, and are limited to 1024 UTF-8 bytes. A small
+  local common-password blocklist is enforced; it is not comprehensive
+  compromised-password detection. Hashes are upgraded after successful
+  verification when parameters change. Login and password changes condition
+  their database updates on the exact hash that was verified; a concurrent
+  password change therefore prevents a stale login from creating a valid
+  session or an older hash from replacing the new password.
+- Login is limited to five attempts per IP per 15 minutes and five failed
+  attempts per account per configured window. The account limiter stores
+  HMAC-derived keys in process memory, prunes expired entries, and caps its
+  map at 10,000 accounts. It is not shared across instances; multi-instance
+  deployments need shared rate-limit storage for a cross-instance account
+  limit. No permanent account lockout is used.
+- Password changes require the current password, update the hash and revoke
+  all sessions in a transaction, write an audit event in the same transaction,
+  and require a new login. Profile updates accept only `fullName`.
+- Authentication endpoints and standardized error responses use
+  `Cache-Control: no-store` so private administrator profile data and auth
+  responses are not stored by shared or browser caches.
+- The `ADMIN` seed no longer grants `enquiries.delete`, matching the documented
+  role matrix. Permission decisions use database relationships, not client
+  role claims. Since administrator and role CRUD are absent, the last active
+  Super Admin cannot be demoted or deactivated through this API.
+- The seed creates no administrator unless all three bootstrap variables
+  (`ADMIN_FULL_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) are supplied. It uses
+  Argon2id, refuses a second bootstrap Super Admin, and does not replace an
+  existing administrator password. Re-running it reconciles seed-owned role
+  permissions and creates missing seed catalog/settings rows; it does not
+  delete content or overwrite existing service or setting values.
+- Password-reset initiation and completion return HTTP 503
+  `PASSWORD_RESET_UNAVAILABLE`. No reset tokens are generated, persisted, or
+  delivered. `PASSWORD_RESET_DELIVERY_ENABLED` is required to remain `false`;
+  configuration rejects attempts to enable it until an approved secure
+  notification provider is implemented.
+- Audit events use `activity_logs`. Successful login, logout, profile updates,
+  password changes, failed login attempts and unavailable reset requests are
+  recorded without passwords, hashes, raw tokens, cookies, authorization
+  headers, or submitted email addresses. Successful state changes and their
+  audit rows are transactional. Failed-login audit write failures are logged
+  with a generic message while the login remains rejected.
+
+Do not enable authentication-dependent business or administrative routes
+until those routes have explicit permission metadata and corresponding
+authorization tests. Reverse proxies must not be trusted implicitly: Express
+`trust proxy` is unset; configure only known proxy addresses and have the
+proxy overwrite forwarded headers. This foundation still lacks email-based
+password recovery, admin CRUD and the admin frontend, and is not by itself
+production-ready.
+
+## 29. Dependency Audit Snapshot (2026-12-18)
 
 `npm audit` reports 24 vulnerable dependency instances (21 moderate, 3 high);
 the instances correspond to six distinct advisories:
@@ -637,18 +707,20 @@ the instances correspond to six distinct advisories:
   `@prisma/config@7.10.1` → `effect@3.20.0`. Prisma's config package pins
   Effect exactly at 3.20.0; Effect 3.22.1 is outside the affected range, but
   no compatible Prisma 7 config release was available in this audit. The
-  installed Prisma CLI/config dependency is development-only in the lockfile;
-  the application does not directly import Effect. Nevertheless,
-  `npm audit --omit=dev` reports the same three high-severity dependency
-  instances through Prisma's optional peer relationship. This result is not
-  treated as resolved or harmless. Reachability from user-facing API requests
-  was not established; Prisma config parsing is the known local tool surface.
+  Prisma CLI is declared as a development dependency, while its lockfile
+  entries are `devOptional` because `@prisma/client` has an optional `prisma`
+  peer. Consequently, `npm audit --omit=dev` still reports the three high-
+  severity package nodes in this path. The application does not directly
+  import Effect or Prisma config; this is not treated as resolved or harmless.
+  Reachability from user-facing API requests was not established; Prisma
+  config parsing is the known local tool surface.
 - **Moderate — GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g:**
   filesystem traversal after timeout, missing brace-expansion limits for
   `ignore` patterns, and an absolute-ignore-pattern bypass in affected
-  `glob` versions. Affected paths include `glob@13.0.6` through
-  `@nestjs/cli@11.0.24` and `glob@7.2.3` through Jest 29's reporting,
-  configuration, runtime and test-exclusion packages.
+  `glob` versions. `glob@13.0.6` through `@nestjs/cli@11.0.24` is affected
+  by all three advisories; `glob@7.2.3` through Jest 29's reporting,
+  configuration, runtime and test-exclusion packages is included in the
+  advisory aggregate for the absolute-ignore-pattern issue.
 - **Moderate — GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4:** globparts
   amplification denial of service and incorrect literal matching from
   `minimatch.escape()`. Affected `minimatch@10.2.6` is nested under the
@@ -663,7 +735,13 @@ Nest CLI to 12.0.15. Neither was applied; no unverified override was added.
 Follow-up is required to adopt patched Prisma 7 configuration and compatible
 Nest/Jest tooling, then rerun both audit commands.
 
-## 29. References
+Real PostgreSQL authentication integration tests use only the separate local
+`prasa_test` database. The test runner rejects non-local hosts and any database
+name other than `prasa_test`, verifies the connected database identity before
+migrations, and passes its dedicated `TEST_DATABASE_URL` to child processes.
+Keep that URL in the ignored `backend/.env.test`; never point it at `prasa_db`.
+
+## 30. References
 
 - Original SRS v2.0, Section 19
 - OWASP Top 10

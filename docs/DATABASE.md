@@ -1369,16 +1369,26 @@ The initial migration must be reviewed before it is applied. The seed is
 idempotent and contains the three system roles, permission mappings, the six
 existing service records as drafts, and only approved company/SEO settings.
 No initial administrator is created unless all administrator credentials are
-provided through environment variables; a supplied password must be at least
-15 characters and is hashed with Argon2id. No projects, articles, testimonials,
-or contact details are seeded.
+provided through environment variables; a supplied password must satisfy the
+15-character policy and local common-password blocklist and is hashed using
+the same explicit Argon2id parameters as authentication. Existing account
+credentials are never updated by reseeding. The seed refuses to create a
+second bootstrap Super Admin. It also removes the `enquiries.delete` grant
+from the seeded `ADMIN` role to match the documented role matrix. No projects,
+articles, testimonials, or contact details are seeded.
 
 To initialize the first administrator, set `ADMIN_FULL_NAME`, `ADMIN_EMAIL`,
 and `ADMIN_PASSWORD` in the ignored `backend/.env`, then run
 `npm run db:seed`. The password must be at least 15 characters. If any of the
 three values is missing while the others are present, seeding fails rather
-than creating a partial or default account. Remove those local values after
-initialization.
+than creating a partial or default account. Only the first Super Admin is
+created; repeated seeding with the same account is a no-op, and another
+bootstrap account is refused. Remove those local values after initialization.
+
+Authentication uses `sessions.expires_at` for the eight-hour absolute lifetime
+and `last_seen_at` for the 30-minute idle timeout. Expired and revoked sessions
+are retained for seven days before hourly cleanup. No schema migration was
+required for these policies.
 
 ---
 
