@@ -180,25 +180,30 @@ Base path: /api/v1/auth
 
 | Method | Endpoint | Access |
 |---|---|---|
-| POST | /login | Public |
-| POST | /logout | Authenticated |
-| POST | /forgot-password | Public |
-| POST | /reset-password | Public with valid token |
+| POST | /login | Public, pre-auth CSRF required |
+| POST | /logout | Authenticated, CSRF required |
+| POST | /forgot-password | Public, currently disabled (503) |
+| POST | /reset-password | Public, currently disabled (503) |
 | GET | /profile | Authenticated |
-| PATCH | /profile | Authenticated |
-| POST | /change-password | Authenticated |
-| GET | /csrf-token | Session-bound |
+| PATCH | /profile | Authenticated, CSRF required |
+| POST | /change-password | Authenticated, CSRF required |
+| GET | /csrf-token | Public pre-auth token or authenticated session token |
 
 ### 7.1 Login
 
 POST /api/v1/auth/login
+
+First request `GET /api/v1/auth/csrf-token`. It sets a short-lived HttpOnly
+pre-authentication cookie and returns a CSRF token. Send that token in
+`X-CSRF-Token` and send the exact configured `FRONTEND_URL` in the `Origin`
+header with the login request. Missing or untrusted origins are rejected.
 
 Request:
 
 ```json
 {
   "email": "admin@example.com",
-  "password": "example-password"
+  "password": "<administrator-password>"
 }
 ```
 
@@ -225,6 +230,9 @@ The backend shall set an opaque session identifier
 through an HTTP-only cookie.
 
 Raw session tokens shall not be returned in JSON.
+The cookie is host-only, uses `Path=/` and `SameSite=Lax`, and is `Secure` in
+production. Login is limited to five attempts per IP per 15 minutes and five
+failed attempts per account per configured window.
 
 ### 7.2 Logout
 
@@ -233,8 +241,23 @@ POST /api/v1/auth/logout
 - Revoke the active session.
 - Clear the session cookie.
 - Record the logout activity.
+- Require the trusted `Origin` and a session-bound `X-CSRF-Token`.
+- Return HTTP 204 with no body.
 
-### 7.3 Forgot Password
+### 7.3 Profile and Password Change
+
+`GET /profile` returns only the administrator UUID, full name, normalized
+email, role name, and permissions resolved from PostgreSQL for that request.
+`PATCH /profile` accepts only `fullName`; email, password, role, activation
+state, and permissions cannot be changed through this endpoint.
+
+`POST /change-password` requires the current password and a policy-compliant
+new password. On success, the password is rehashed with Argon2id, all of the
+administrator's sessions are revoked, an audit event is written transactionally,
+the session cookie is cleared, and HTTP 204 is returned. The administrator
+must sign in again.
+
+### 7.4 Forgot Password
 
 POST /api/v1/auth/forgot-password
 
@@ -244,10 +267,13 @@ POST /api/v1/auth/forgot-password
 }
 ```
 
-The response shall remain generic regardless of
-whether the email address exists.
+Secure reset-token delivery is not implemented. This endpoint currently
+returns the same HTTP 503 `PASSWORD_RESET_UNAVAILABLE` response for every
+valid request and does not create reset tokens or email jobs. It is rate
+limited to three requests per hour. This behavior avoids claiming that email
+was sent or exposing whether an account exists.
 
-### 7.4 Reset Password
+### 7.5 Reset Password
 
 POST /api/v1/auth/reset-password
 
@@ -258,8 +284,24 @@ POST /api/v1/auth/reset-password
 }
 ```
 
-The backend shall validate and consume the token,
-update the password and revoke existing sessions.
+The request DTO is documented for the future workflow, but this endpoint
+currently returns HTTP 503 `PASSWORD_RESET_UNAVAILABLE` for every valid
+request. No reset token is generated, stored, or consumed until a secure
+delivery provider is implemented and explicitly enabled.
+
+### 7.6 CSRF and Rate Limits
+
+All state-changing authentication requests require an exact trusted `Origin`
+and `X-CSRF-Token`; requests without an `Origin` are rejected. Pre-auth tokens
+are bound to a short-lived HttpOnly nonce cookie. The CSRF-token response uses
+`Cache-Control: no-store`. Authenticated tokens are
+HMAC-derived from that session's token hash and cannot be reused with another
+session. Login is limited to five attempts per IP per 15 minutes and five
+failed attempts per account per configured window. Forgot-password requests
+are limited to three per hour, and reset-password requests to five per 15
+minutes. The account limiter is process-local and memory-bounded; deployments
+with multiple backend instances need shared rate-limit storage for a
+cross-instance account limit.
 
 ---
 

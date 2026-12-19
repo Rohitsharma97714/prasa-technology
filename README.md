@@ -74,13 +74,37 @@ Use unique random values for `SESSION_SECRET` and `REVALIDATION_SECRET`.
 The development database is persistent; `npm run db:down` stops its container
 without deleting its volume.
 
+To bootstrap the first administrator, set `ADMIN_FULL_NAME`, `ADMIN_EMAIL`,
+and `ADMIN_PASSWORD` in `backend\.env` before running `npm run db:seed`.
+Passwords must satisfy the 15-character minimum and local common-password
+blocklist. Seeding refuses to create another bootstrap Super Admin and never
+changes an existing administrator password. Remove bootstrap values after
+initialization.
+
+Run real PostgreSQL authentication integration tests only against a separate
+local database named `prasa_test`. Copy
+`backend\test\integration.env.example` to `backend\.env.test`, replace its
+placeholder connection URL with the local test database connection, then run
+`npm run test:integration --workspace=backend`. The runner checks the local
+host and exact database name before applying migrations or tests; it never
+reads the development database URL as its test target. Do not point this
+configuration at `prasa_db` or another database. See [docs/TESTING.md](docs/TESTING.md)
+for setup and isolation details.
+
 Start the public frontend with `npm run dev` (the default), or start the backend
 with `npm run dev:backend`. The backend listens on port 4000, exposes
 `/api/v1/health/live` and `/api/v1/health/ready`, and serves development Swagger
 documentation at `/api/docs`.
 
 Run backend tests with `npm run test:backend` and `npm run test:e2e:backend`.
-`npm run check` validates both workspaces. The initial backend phase provides
-infrastructure and health checks only; authentication, admin APIs, business
-CRUD, enquiry submission, email delivery, and storage integrations are not
-implemented.
+`npm run check` validates both workspaces. Backend authentication currently
+provides cookie-based administrator sessions, CSRF protection, profile and
+password-change endpoints, and permission guards. Password-reset endpoints
+return 503 until secure email delivery is implemented. Administrator/role
+CRUD, the admin frontend, business CRUD, enquiry submission, email delivery,
+and storage integrations remain unimplemented.
+
+The process-local account login limiter is not shared between backend
+instances; production deployments with multiple instances need shared
+rate-limit storage. Current dependency audit advisories and their impact are
+tracked in [docs/SECURITY.md](docs/SECURITY.md).

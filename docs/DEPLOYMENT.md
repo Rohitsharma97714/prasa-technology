@@ -189,6 +189,13 @@ in committed Compose files.
 - PORT
 - DATABASE_URL
 - SESSION_SECRET
+- SESSION_COOKIE_NAME
+- SESSION_IDLE_TIMEOUT_MINUTES
+- SESSION_ABSOLUTE_TIMEOUT_HOURS
+- AUTH_LOGIN_ACCOUNT_LIMIT
+- AUTH_LOGIN_ACCOUNT_WINDOW_MINUTES
+- PASSWORD_RESET_TOKEN_TTL_MINUTES
+- PASSWORD_RESET_DELIVERY_ENABLED
 - FRONTEND_URL
 - SMTP_HOST
 - SMTP_PORT
@@ -217,6 +224,13 @@ Rules:
 - Validate required variables during startup.
 - Restrict access to production secrets.
 - Keep private values outside NEXT_PUBLIC variables.
+
+Authentication defaults are a 30-minute idle timeout, an eight-hour absolute
+session lifetime, a five-attempt account login window over 15 minutes, and
+a 15-minute reset-token lifetime (reserved for a future enabled workflow).
+`PASSWORD_RESET_DELIVERY_ENABLED` must remain `false`; startup rejects `true`
+until an approved delivery implementation exists. Production cookies are
+secure automatically when `NODE_ENV=production`.
 
 ---
 
@@ -322,6 +336,14 @@ The reverse proxy shall route:
 - API requests under /api/v1 to NestJS.
 
 Production database access shall remain private.
+
+The application does not enable Express `trust proxy` by default. Before
+deploying behind a reverse proxy, configure trust only for the exact proxy
+addresses/hops and require that proxy to remove and replace client-supplied
+forwarded headers. Do not trust arbitrary `X-Forwarded-*` headers. The
+configured `FRONTEND_URL` must be the browser-visible trusted origin used by
+CSRF validation. Production should route frontend and API through the
+documented same-origin architecture.
 
 ---
 

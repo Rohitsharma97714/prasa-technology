@@ -977,6 +977,28 @@ sequenceDiagram
 - Reset tokens shall be stored as hashes.
 - Reset tokens shall expire and be single-use.
 
+### 12.6 Implemented Authentication Foundation
+
+NestJS now implements the documented `/api/v1/auth` login, logout, profile,
+profile-update, password-change and CSRF-token routes. Opaque 256-bit session
+tokens are returned only in a host-only HttpOnly cookie; PostgreSQL stores
+their SHA-256 hashes. The 30-minute idle timeout and eight-hour absolute
+lifetime use the existing `last_seen_at`, `created_at` and `expires_at`
+columns. Permissions and active-account state are resolved from PostgreSQL on
+every authenticated request.
+
+State-changing requests require both the configured frontend `Origin` and
+`X-CSRF-Token`. Login additionally requires a pre-authentication CSRF cookie;
+authenticated CSRF tokens are bound to an individual session. The global
+guards process throttling, session authentication, CSRF, then permission
+metadata. Unmarked protected routes are denied by default. Health and
+authentication public routes carry explicit public metadata.
+
+Password reset remains disabled with HTTP 503 until a secure notification
+provider is available. The database has no plaintext reset-token email-job
+payload. Administrator and role-management CRUD routes are intentionally not
+implemented; profile updates cannot change roles or permissions.
+
 ---
 
 ## 13. Authorization Architecture

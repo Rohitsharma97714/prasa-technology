@@ -14,6 +14,10 @@ describe('environmentSchema', () => {
     expect(value.NODE_ENV).toBe('development');
     expect(value.PORT).toBe(4000);
     expect(value.STORAGE_PROVIDER).toBe('local');
+    expect(value.SESSION_COOKIE_NAME).toBe('prasa_admin_session');
+    expect(value.SESSION_IDLE_TIMEOUT_MINUTES).toBe(30);
+    expect(value.SESSION_ABSOLUTE_TIMEOUT_HOURS).toBe(8);
+    expect(value.PASSWORD_RESET_DELIVERY_ENABLED).toBe(false);
   });
 
   it('rejects missing secrets and malformed database URLs', () => {
@@ -44,6 +48,15 @@ describe('environmentSchema', () => {
       environmentSchema.validate({
         ...validEnvironment,
         FRONTEND_URL: `${origin}/admin`,
+      }).error,
+    ).toBeDefined();
+  });
+
+  it('rejects enabling password reset without a delivery implementation', () => {
+    expect(
+      environmentSchema.validate({
+        ...validEnvironment,
+        PASSWORD_RESET_DELIVERY_ENABLED: true,
       }).error,
     ).toBeDefined();
   });
