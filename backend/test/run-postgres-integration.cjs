@@ -110,7 +110,7 @@ async function main() {
       './test/jest-integration.json',
       '--runInBand',
     ],
-    'PostgreSQL authentication integration tests',
+    'PostgreSQL content and authentication integration tests',
     env,
   );
   runNode(

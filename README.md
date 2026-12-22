@@ -99,10 +99,17 @@ documentation at `/api/docs`.
 Run backend tests with `npm run test:backend` and `npm run test:e2e:backend`.
 `npm run check` validates both workspaces. Backend authentication currently
 provides cookie-based administrator sessions, CSRF protection, profile and
-password-change endpoints, and permission guards. Password-reset endpoints
-return 503 until secure email delivery is implemented. Administrator/role
-CRUD, the admin frontend, business CRUD, enquiry submission, email delivery,
-and storage integrations remain unimplemented.
+password-change endpoints, and permission guards. Service, project, project
+category, blog, blog category and blog tag APIs are available for public reads
+and permission-protected administration. Password-reset endpoints return 503
+until secure email delivery is implemented. Administrator/role CRUD, the admin
+frontend, enquiry submission, email delivery, media upload/storage integration,
+and frontend-to-backend content integration remain unimplemented.
+
+Real PostgreSQL authentication and content integration tests use only the
+dedicated local `prasa_test` database. Follow the isolated setup in
+[docs/TESTING.md](docs/TESTING.md) and run
+`npm run test:integration --workspace=backend`.
 
 The process-local account login limiter is not shared between backend
 instances; production deployments with multiple instances need shared

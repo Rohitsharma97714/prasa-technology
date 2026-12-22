@@ -211,7 +211,13 @@ EDITOR:
 Limited dashboard access shall exclude
 unauthorized enquiry and security information.
 
-The matrix is proposed and requires approval.
+The seeded matrix above is implemented in the database role-permission catalog.
+`SUPER_ADMIN` receives every seed permission. `ADMIN` receives all content,
+content-category, media, enquiry, testimonial, settings and redirect
+permissions except administrator/role management, audit-log reading, and
+enquiry deletion. `EDITOR` receives dashboard, content read/create/update,
+and media upload/update permissions only; it cannot publish, unpublish,
+schedule, archive, or delete content and cannot manage categories/tags.
 
 ### 8.3 Authorization Rules
 
@@ -696,6 +702,20 @@ proxy overwrite forwarded headers. This foundation still lacks email-based
 password recovery, admin CRUD and the admin frontend, and is not by itself
 production-ready.
 
+The service, project, and blog content APIs now use the existing permission
+guard and require CSRF/origin validation for mutations. Rich HTML is stored
+after allowlist sanitization; public responses are restricted to published
+records and omit media storage keys and other private metadata. Publication
+and edit transitions use conditional database updates, category deletion
+checks references within the delete statement, and audit events for content
+mutations are written in the same transaction. The blog scheduler runs in each
+backend process; database conditions prevent duplicate publication, but
+production operation still needs monitoring of scheduler availability and
+database failures. Media uploads, persistent external storage, the admin UI,
+and enquiry APIs are not implemented. Do not attach unpublished media or
+consider these content endpoints production-ready until those deployment
+integrations and the complete operational controls are validated.
+
 ## 29. Dependency Audit Snapshot (2026-12-18)
 
 `npm audit` reports 24 vulnerable dependency instances (21 moderate, 3 high);
@@ -735,7 +755,7 @@ Nest CLI to 12.0.15. Neither was applied; no unverified override was added.
 Follow-up is required to adopt patched Prisma 7 configuration and compatible
 Nest/Jest tooling, then rerun both audit commands.
 
-Real PostgreSQL authentication integration tests use only the separate local
+Real PostgreSQL authentication and content integration tests use only the separate local
 `prasa_test` database. The test runner rejects non-local hosts and any database
 name other than `prasa_test`, verifies the connected database identity before
 migrations, and passes its dedicated `TEST_DATABASE_URL` to child processes.

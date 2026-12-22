@@ -5,8 +5,14 @@ const config: Config = {
   rootDir: ".",
   testRegex: ".*\\.spec\\.ts$",
   transform: {
-    "^.+\\.(t|j)s$": "ts-jest",
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      { tsconfig: { allowJs: true, module: "CommonJS" } },
+    ],
   },
+  transformIgnorePatterns: [
+    "node_modules/(?!htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities/)",
+  ],
   collectCoverageFrom: ["src/**/*.ts"],
   coverageDirectory: "./coverage",
   testEnvironment: "node",

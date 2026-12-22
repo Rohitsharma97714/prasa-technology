@@ -691,6 +691,24 @@ fixture prefix. It refuses to run when `prasa_test` contains an unrelated
 administrator. The test database's seeded system roles and permissions remain
 available between runs; no container or database volume is deleted.
 
+The same isolated runner also discovers `content.integration-case.ts` and
+verifies service, project, project-category, blog, blog-category, and blog-tag
+HTTP workflows against PostgreSQL. These cases use real Prisma queries and
+generated temporary administrators/media fixtures, and remove only records
+created by their run. They cover draft-only public visibility, permission and
+CSRF/origin enforcement, sanitization, private-media projection, reference
+validation, audit persistence, tag deletion behavior, scheduling, and
+concurrent publication. Unit-level shared content utilities are included in
+`npm run test:backend`. Run all database-backed suites with:
+
+```powershell
+npm run test:integration --workspace=backend
+```
+
+The runner is named `run-postgres-integration.cjs`; it validates that the
+connection is local and targets exactly `prasa_test` before applying migrations
+or starting tests. Do not set `TEST_DATABASE_URL` to `prasa_db`.
+
 ## 27. References
 
 - Original SRS v2.0, Sections 20, 22 and 29
