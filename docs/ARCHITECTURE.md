@@ -489,6 +489,15 @@ Responsibilities:
 The dashboard shall use approved module interfaces
 to retrieve business information.
 
+### Current implementation boundary
+
+The backend currently exposes the service, project/category, and blog
+category/tag modules as public-read and permission-protected administrative
+APIs. Blog scheduling is triggered by a local timer and guarded by conditional
+database updates so concurrent instances cannot publish the same row twice.
+Media upload/storage, the admin frontend, enquiry APIs, and dashboard APIs
+remain unimplemented.
+
 ### 6.14 Prisma Module
 
 Module: PrismaModule

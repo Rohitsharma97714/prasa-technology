@@ -545,6 +545,49 @@ Example schedule request:
 
 Publication endpoints require publishing permission.
 
+The implemented services, projects, and blog endpoints are mounted under
+`/api/v1`; the administrative routes require a valid session, the exact
+configured frontend `Origin`, a session-bound `X-CSRF-Token` for mutations,
+and the route-specific permission. Create endpoints always create drafts.
+Publishing, unpublishing, scheduling, and archiving use explicit state
+transitions; public queries return only published records. Category deletion
+is rejected while referenced. Blog tags may be deleted while referenced; the
+database cascades the post-tag join rows.
+
+Implemented administrative permissions:
+
+| Routes | Required permission |
+|---|---|
+| Services read/list/detail | `services.read` |
+| Create services | `services.create` |
+| Update services | `services.update` |
+| Delete services | `services.delete` |
+| Publish/unpublish services | `services.publish` |
+| Projects read/list/detail | `projects.read` |
+| Create projects | `projects.create` |
+| Update projects | `projects.update` |
+| Delete projects | `projects.delete` |
+| Publish/unpublish projects | `projects.publish` |
+| Blogs read/list/detail/preview | `blogs.read` |
+| Create blogs | `blogs.create` |
+| Update blogs | `blogs.update` |
+| Delete/archive blogs | `blogs.delete` |
+| Publish/unpublish/schedule blogs | `blogs.publish` |
+| Project categories, blog categories, and blog tags | `categories.manage` |
+
+Public category and tag counts include only eligible `PUBLISHED` content whose
+publication timestamp is not in the future. The blog scheduler runs every 30
+seconds in non-test processes, processes at most 50 due posts per run, prevents
+overlapping runs in one process, and skips or rejects stale/invalid scheduled
+content without blocking later rows. Conditional database updates prevent two
+workers or two scheduler executions from publishing the same row twice.
+
+Article HTML is sanitized with an allowlist before persistence and again when
+returned publicly. Service and project descriptions are sanitized before
+storage. Public content projections omit storage keys and other private media
+metadata; public records only expose media marked `PUBLIC`. Media upload and
+public media URL resolution are not implemented yet.
+
 ### 9.6 Blog Categories
 
 | Method | Endpoint |
