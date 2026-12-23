@@ -955,7 +955,16 @@ password-recovery enablement flags remain false by default.
 
 Dedicated unit, mocked E2E and real PostgreSQL suites cover the implemented
 enquiry and recovery foundations. Admin frontend integration, real provider
-delivery, media uploads and enquiry frontend submission remain future work.
+delivery and enquiry frontend submission remain future work.
+
+### Implemented CMS Backend Phase
+
+The backend now provides media upload/visibility controls, testimonials,
+registered website settings and internal redirects. Local development storage
+and isolated PostgreSQL tests are implemented. Production object storage,
+administrator/role management, the admin frontend, public frontend integration,
+browser acceptance testing, vulnerability remediation and production deployment
+remain future work.
 
 ## 22. References
 

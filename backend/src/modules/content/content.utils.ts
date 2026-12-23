@@ -273,7 +273,7 @@ export function publicMedia(
     | (PublicMedia & { visibility: string })
     | null,
 ): PublicMedia | null {
-  if (!media || media.visibility !== 'PUBLIC') return null;
+  if (!media || media.visibility !== 'PUBLIC' || media.mediaType !== 'IMAGE') return null;
 
   return {
     id: media.id,
@@ -282,4 +282,42 @@ export function publicMedia(
     mimeType: media.mimeType,
     mediaType: media.mediaType,
   };
+}
+
+export async function lockPublicImageMedia(
+  transaction: Prisma.TransactionClient,
+  mediaIds: Array<string | null | undefined>,
+): Promise<void> {
+  return lockImageMedia(transaction, mediaIds, true);
+}
+
+export async function lockImageMedia(
+  transaction: Prisma.TransactionClient,
+  mediaIds: Array<string | null | undefined>,
+  requirePublic = false,
+): Promise<void> {
+  const ids = [...new Set(mediaIds.filter((id): id is string => Boolean(id)).map((id) => id.toLowerCase()))].sort();
+  if (ids.length === 0) return;
+  const rows = await transaction.$queryRaw<
+    Array<{ id: string; media_type: string; visibility: string }>
+  >`
+    SELECT id::text, media_type::text, visibility::text
+    FROM media
+    WHERE id = ANY(${ids}::uuid[])
+    ORDER BY id
+    FOR SHARE
+  `;
+  if (
+    rows.length !== ids.length ||
+    rows.some(
+      ({ media_type, visibility }) =>
+        media_type !== 'IMAGE' || (requirePublic && visibility !== 'PUBLIC'),
+    )
+  ) {
+    validationError(
+      requirePublic
+        ? 'Published content must reference public images'
+        : 'Content must reference images',
+    );
+  }
 }

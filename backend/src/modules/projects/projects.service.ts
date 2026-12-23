@@ -8,6 +8,8 @@ import {
   hasReadableText,
   ensureUniqueIds,
   invalidTransition,
+  lockImageMedia,
+  lockPublicImageMedia,
   notFound,
   normalizeSlug,
   paginationMeta,
@@ -273,6 +275,7 @@ export class ProjectsService {
         images,
       );
       return await this.prisma.$transaction(async (transaction) => {
+        await lockImageMedia(transaction, [dto.featuredMediaId, ...images.map(({ mediaId }) => mediaId)]);
         const project = await transaction.project.create({
           data: {
             title: cleanRequired(dto.title, 'title'),
@@ -332,37 +335,50 @@ export class ProjectsService {
     actor: AdminIdentity,
     requestId: string,
   ) {
-    const current = await this.getAdminById(id);
-    this.assertEditable(current.status, actor);
-    const slug =
-      dto.slug === undefined
-        ? undefined
-        : normalizeSlug(dto.slug, 200);
-    if (current.status === 'PUBLISHED' && slug && slug !== current.slug) {
-      resourceConflict(
-        'Changing a published slug requires redirect management',
-      );
-    }
-    const images =
-      dto.images === undefined ? undefined : cleanImages(dto.images);
-    if (images) {
-      ensureUniqueIds(images.map(({ mediaId }) => mediaId), 'images');
-    }
     try {
-      await this.validateReferences(
-        this.prisma,
-        dto.categoryId,
-        dto.featuredMediaId,
-        images,
-        current.status === 'PUBLISHED',
-      );
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM projects WHERE id = ${id}::uuid FOR UPDATE
+        `;
+        const current = await transaction.project.findUnique({
+          where: { id },
+          select: PROJECT_ADMIN_SELECT,
+        });
+        if (!current) notFound();
+        this.assertEditable(current.status, actor);
+        const slug =
+          dto.slug === undefined
+            ? undefined
+            : normalizeSlug(dto.slug, 200);
+        if (current.status === 'PUBLISHED' && slug && slug !== current.slug) {
+          resourceConflict(
+            'Changing a published slug requires redirect management',
+          );
+        }
+        const images =
+          dto.images === undefined ? undefined : cleanImages(dto.images);
+        if (images) {
+          ensureUniqueIds(images.map(({ mediaId }) => mediaId), 'images');
+        }
+        await this.validateReferences(
+          transaction,
+          dto.categoryId,
+          dto.featuredMediaId,
+          images,
+          current.status === 'PUBLISHED',
+        );
+        await lockImageMedia(transaction, [
+          dto.featuredMediaId === undefined
+            ? current.featuredMediaId
+            : dto.featuredMediaId,
+          ...(images === undefined
+            ? current.images.map(({ media }) => media.id)
+            : images.map(({ mediaId }) => mediaId)),
+        ], current.status === 'PUBLISHED');
         const update = await transaction.project.updateMany({
           where: {
             id,
-            status: actor.permissions.includes('projects.publish')
-              ? { in: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] }
-              : 'DRAFT',
+            status: current.status,
           },
           data: {
             ...(dto.title === undefined
@@ -487,6 +503,9 @@ export class ProjectsService {
   async publish(id: string, actor: AdminIdentity, requestId: string) {
     try {
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM projects WHERE id = ${id}::uuid FOR UPDATE
+        `;
         const current = await transaction.project.findUnique({
           where: { id },
           select: PROJECT_ADMIN_SELECT,
@@ -509,6 +528,10 @@ export class ProjectsService {
           caption: image.caption,
           displayOrder: image.displayOrder,
         }));
+        await lockPublicImageMedia(transaction, [
+          current.featuredMediaId,
+          ...images.map(({ mediaId }) => mediaId),
+        ]);
         await this.validateReferences(
           transaction,
           current.categoryId,

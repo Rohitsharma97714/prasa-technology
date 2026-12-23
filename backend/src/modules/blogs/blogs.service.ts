@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 
+import { ApiException } from '../../common/exceptions/api.exception';
 import type { AdminIdentity } from '../../common/types/auth.types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -8,6 +9,8 @@ import {
   ensureUniqueIds,
   hasReadableText,
   invalidTransition,
+  lockImageMedia,
+  lockPublicImageMedia,
   notFound,
   normalizeName,
   normalizeSlug,
@@ -258,6 +261,7 @@ export class BlogsService {
         dto.featuredMediaId,
       );
       return await this.prisma.$transaction(async (transaction) => {
+        await lockImageMedia(transaction, [dto.featuredMediaId]);
         const post = await transaction.blogPost.create({
           data: {
             title: cleanRequired(dto.title, 'title'),
@@ -310,35 +314,45 @@ export class BlogsService {
     actor: AdminIdentity,
     requestId: string,
   ) {
-    const current = await this.getAdminById(id);
-    this.assertEditable(current.status, actor);
-    const slug =
-      dto.slug === undefined
-        ? undefined
-        : normalizeSlug(dto.slug, 220);
-    if (current.status === 'PUBLISHED' && slug && slug !== current.slug) {
-      resourceConflict(
-        'Changing a published slug requires redirect management',
-      );
-    }
-    const tagIds = dto.tagIds;
-    if (tagIds) ensureUniqueIds(tagIds, 'tagIds');
     try {
-      await this.validateReferences(
-        this.prisma,
-        dto.categoryId,
-        tagIds,
-        dto.authorName === undefined ? undefined : (current.authorId ?? undefined),
-        dto.featuredMediaId,
-        current.status === 'PUBLISHED' || current.status === 'SCHEDULED',
-      );
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM blog_posts WHERE id = ${id}::uuid FOR UPDATE
+        `;
+        const current = await transaction.blogPost.findUnique({
+          where: { id },
+          select: BLOG_ADMIN_SELECT,
+        });
+        if (!current) notFound();
+        this.assertEditable(current.status, actor);
+        const slug =
+          dto.slug === undefined
+            ? undefined
+            : normalizeSlug(dto.slug, 220);
+        if (current.status === 'PUBLISHED' && slug && slug !== current.slug) {
+          resourceConflict(
+            'Changing a published slug requires redirect management',
+          );
+        }
+        const tagIds = dto.tagIds;
+        if (tagIds) ensureUniqueIds(tagIds, 'tagIds');
+        await this.validateReferences(
+          transaction,
+          dto.categoryId,
+          tagIds,
+          dto.authorName === undefined ? undefined : (current.authorId ?? undefined),
+          dto.featuredMediaId,
+          current.status === 'PUBLISHED' || current.status === 'SCHEDULED',
+        );
+        await lockImageMedia(transaction, [
+          dto.featuredMediaId === undefined
+            ? current.featuredMediaId
+            : dto.featuredMediaId,
+        ], current.status === 'PUBLISHED' || current.status === 'SCHEDULED');
         const update = await transaction.blogPost.updateMany({
           where: {
             id,
-            status: actor.permissions.includes('blogs.publish')
-              ? { in: ['DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED'] }
-              : 'DRAFT',
+            status: current.status,
           },
           data: {
             ...(dto.title === undefined
@@ -443,6 +457,9 @@ export class BlogsService {
   async publish(id: string, actor: AdminIdentity, requestId: string) {
     try {
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM blog_posts WHERE id = ${id}::uuid FOR UPDATE
+        `;
         const current = await transaction.blogPost.findUnique({
           where: { id },
           select: BLOG_ADMIN_SELECT,
@@ -452,6 +469,7 @@ export class BlogsService {
           invalidTransition('Only draft or scheduled articles can be published');
         }
         this.assertPublishable(current);
+        await lockPublicImageMedia(transaction, [current.featuredMediaId]);
         await this.validateReferences(
           transaction,
           current.categoryId,
@@ -543,6 +561,9 @@ export class BlogsService {
     }
     try {
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM blog_posts WHERE id = ${id}::uuid FOR UPDATE
+        `;
         const current = await transaction.blogPost.findUnique({
           where: { id },
           select: BLOG_ADMIN_SELECT,
@@ -552,6 +573,7 @@ export class BlogsService {
           invalidTransition('Only draft or scheduled articles can be scheduled');
         }
         this.assertPublishable(current);
+        await lockPublicImageMedia(transaction, [current.featuredMediaId]);
         await this.validateReferences(
           transaction,
           current.categoryId,
@@ -979,6 +1001,9 @@ export class BlogsService {
     now = new Date(),
   ): Promise<'published' | 'rejected' | 'skipped'> {
     return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT id FROM blog_posts WHERE id = ${id}::uuid FOR UPDATE
+      `;
       const current = await transaction.blogPost.findFirst({
         where: { id, status: 'SCHEDULED', scheduledAt: { lte: now } },
         select: {
@@ -1000,7 +1025,15 @@ export class BlogsService {
       });
       if (!current || !current.scheduledAt) return 'skipped';
 
+      let publicImageIsValid = true;
+      try {
+        await lockPublicImageMedia(transaction, [current.featuredMediaId]);
+      } catch (error) {
+        if (!(error instanceof ApiException)) throw error;
+        publicImageIsValid = false;
+      }
       const valid =
+        publicImageIsValid &&
         hasReadableText(current.title) &&
         hasReadableText(current.authorName) &&
         hasReadableText(current.content) &&

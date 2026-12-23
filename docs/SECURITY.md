@@ -370,13 +370,13 @@ be abused to deny legitimate access.
 
 ## 16. Secure File Uploads
 
-Proposed initial allowed image formats:
+Allowed image formats:
 
 - JPEG
 - PNG
 - WebP
 
-Proposed maximum image size: 5 MB.
+Maximum upload size: 5 MiB. Maximum decoded image area: 40 million pixels.
 
 Controls:
 
@@ -395,6 +395,12 @@ SVG uploads shall remain disabled unless
 a secure sanitization process is implemented.
 
 File deletion shall check existing references.
+
+The backend re-encodes accepted images and excludes the source EXIF metadata.
+Uploads default to private. Public metadata and content routes filter on
+public visibility; private content requires authenticated media access.
+Local filesystem storage is development-only; production startup is rejected
+until an approved object-storage adapter is available.
 
 ---
 
@@ -711,10 +717,11 @@ checks references within the delete statement, and audit events for content
 mutations are written in the same transaction. The blog scheduler runs in each
 backend process; database conditions prevent duplicate publication, but
 production operation still needs monitoring of scheduler availability and
-database failures. Media uploads, persistent external storage, the admin UI,
-and enquiry APIs are not implemented. Do not attach unpublished media or
-consider these content endpoints production-ready until those deployment
-integrations and the complete operational controls are validated.
+database failures. Later backend phases implement enquiry APIs, secure recovery
+and development-only media uploads. Persistent external storage, the admin UI,
+and public frontend integration remain pending. Do not consider these content
+endpoints production-ready until deployment integrations and operational
+controls are validated.
 
 ## 29. Dependency Audit Snapshot (2026-12-18)
 
@@ -780,6 +787,28 @@ Reset URLs are encrypted with AES-256-GCM using a dedicated 32-byte key,
 fresh nonce and job-context associated data. Successful resets consume the
 token, update the password, revoke sessions, invalidate other reset tokens,
 invalidate obsolete reset jobs and record an audit event in one transaction.
+
+### CMS Controls
+
+- Media uploads accept only JPEG, PNG and WebP; multipart bytes, dimensions,
+  pixels and concurrent upload admission are bounded; files are decoded and
+  re-encoded. Generated keys and private storage are used; client filenames are
+  not public search fields. Local storage must not be under a public web root.
+- Media visibility PATCH fields require media.delete, including no-op values.
+  Media updates and deletion lock the media row before checking references.
+  Content updates/publication lock the content row before reading state, then
+  share-lock the effective media IDs. Company logo UUIDs are canonicalized and
+  reference checks accept existing UUID case variants.
+- Testimonial publication checks image visibility. Website settings are
+  allowlisted; environment secrets are not settings. Redirects reject external,
+  reserved, traversal and encoded query/fragment paths and serialize graph
+  changes; resolution uses a bounded indexed lookup and no-store responses.
+- Production storage and filesystem orphan reconciliation are outstanding.
+  Private access cannot retract bytes already downloaded or in flight.
+- The prior audits' Effect/Prisma and mysql2 high findings remain production
+  review blockers; glob/minimatch development-tool advisories also remain
+  tracked. Re-run both npm audit commands on the final lockfile; do not use
+  an automatic forced major upgrade or downgrade.
 
 ## 30. References
 

@@ -105,10 +105,15 @@ and permission-protected administration. Public and administrative enquiry APIs,
 persistent SMTP email jobs, and secure password recovery are implemented behind
 configuration and authorization controls. Password recovery remains disabled
 until SMTP and the dedicated reset-payload encryption key are configured.
-Administrator/role CRUD, the admin frontend, media upload/storage integration,
-and frontend-to-backend enquiry/content integration remain outside this backend batch.
+Media upload, metadata and visibility management, approved testimonials, public
+website settings and internal redirects are implemented in the backend. Media
+uses a development-only local storage adapter; files must remain outside
+public web directories. Production startup intentionally fails closed until
+approved object storage is implemented. Administrator/role CRUD, the admin
+frontend, public frontend integration and real SMTP/object-storage testing
+remain outside this backend batch.
 
-Real PostgreSQL authentication and content integration tests use only the
+Real PostgreSQL authentication, content, enquiries, recovery and CMS integration tests use only the
 dedicated local `prasa_test` database. Follow the isolated setup in
 [docs/TESTING.md](docs/TESTING.md) and run
 `npm run test:integration --workspace=backend`.
