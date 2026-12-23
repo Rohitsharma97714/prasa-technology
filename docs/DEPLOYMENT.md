@@ -773,7 +773,30 @@ identified and handled according to policy.
 
 ---
 
-## 27. References
+## 27. Admin frontend local and production routing
+
+- Run PostgreSQL, the NestJS API on port 4000 and Next.js on port 3000.
+- Open `http://localhost:3000/admin/login`. Browser administrative requests
+  use same-origin `/api/v1`; Next.js development rewrites forward them to
+  `http://localhost:4000/api/v1` by default.
+- Keep backend `FRONTEND_URL=http://localhost:3000` for this setup. Use one
+  consistent hostname, not alternating localhost and 127.0.0.1, because
+  cookies and Origin verification are host/origin sensitive.
+- For a local production-mode build without a separate reverse proxy, put
+  `BACKEND_API_ORIGIN=http://localhost:4000` in the ignored
+  `frontend/.env.local` before building. Do not put credentials in this value.
+- In production route `/api/v1/*` to NestJS on the same HTTPS origin as Next.js
+  at the verified reverse proxy. Forward Cookie, Set-Cookie, Origin and
+  X-CSRF-Token unchanged; do not cache private responses. Configure secure
+  session cookies and the browser-visible FRONTEND_URL. Do not enable
+  password-reset delivery until approved SMTP and encryption configuration
+  have been validated. The email recovery link `/reset-password` and
+  `/admin/reset-password` use the same form.
+- Initialize an actual administrator through the existing protected seed
+  procedure if no administrator exists. Never add real credentials to Git.
+  The UI does not create default users or sample company content.
+
+## 28. References
 
 - Original SRS v2.0, Sections 25 and 26
 - ARCHITECTURE.md

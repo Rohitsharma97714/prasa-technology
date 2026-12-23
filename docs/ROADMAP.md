@@ -970,8 +970,16 @@ remain future work.
 
 Administrator account lifecycle, custom roles and permission replacement,
 session listing/revocation, permission-scoped dashboard and read-only audit
-logs are implemented using existing tables. The next phase is admin frontend
-and public API integration, followed by browser acceptance and deployment.
+logs are implemented using existing tables.
+
+### Admin frontend phase
+
+The Next.js administrative routes now provide cookie-session sign-in, recovery,
+permission-aware navigation, dashboard statistics, content management,
+media, enquiries, administrator/role management, settings, redirects, audit
+logs and profile management through the existing backend APIs. No mock data
+is shipped. Public website content integration, browser acceptance against
+the real API, dependency remediation and deployment remain subsequent work.
 
 ## 22. References
 

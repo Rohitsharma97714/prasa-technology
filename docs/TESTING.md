@@ -766,4 +766,36 @@ Never run integration tests against development or production databases.
 
 ---
 
+### Admin frontend acceptance checklist
+
+Run `npm run lint:frontend`, `npm run typecheck:frontend`,
+`npm run build:frontend`, and the full `npm run check`. In addition, use the
+local setup in DEPLOYMENT.md and verify the following in a browser:
+- Unauthenticated admin routes show no private data and redirect to login.
+- Sign in with an authorized administrator, reload and navigate; sign out,
+  then verify direct URL access requires a new authenticated session.
+- Verify the backend receives the browser Origin and fresh CSRF tokens on
+  mutations; confirm session cookies are HttpOnly and not in localStorage.
+- Dashboard counts correspond to database rows and permissions; empty
+  lists are empty, rather than fictional business data.
+- Create/edit an authorized draft, check the API response and verify it is
+  still hidden in the public backend API until permitted publication.
+- Verify category/tag and media selection, upload type/size restrictions,
+  publish/unpublish, scheduling, enquiry notes/status and error handling.
+- Verify custom role restrictions, session revocation, profile and password
+  changes, immutable system roles and read-only logs. Use isolated fixtures
+  for destructive/security-sensitive scenarios and clean only those records.
+- Verify a restricted role cannot access forbidden URLs or invoke
+  unauthorized mutations even by direct HTTP calls.
+- Check responsive navigation, focus, keyboard forms and error states.
+- Inspect no-store and no-referrer response headers on admin/recovery pages.
+- Run the existing PostgreSQL integration suite only against prasa_test.
+
+The admin UI uses live APIs; this doesn't yet replace the public website's
+placeholder/configured content sources. Do not create fictitious testimonials
+or enquiries in prasa_db. A separate browser acceptance run is required
+before production.
+
+---
+
 End of Document
