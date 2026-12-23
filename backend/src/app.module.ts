@@ -12,6 +12,8 @@ import { environmentSchema } from './config/environment.schema';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { BlogsModule } from './modules/blogs/blogs.module';
+import { EnquiriesModule } from './modules/enquiries/enquiries.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { ServicesModule } from './modules/services/services.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -45,6 +47,8 @@ import { PrismaModule } from './prisma/prisma.module';
     ServicesModule,
     ProjectsModule,
     BlogsModule,
+    NotificationsModule,
+    EnquiriesModule,
   ],
   providers: [
     {

@@ -17,6 +17,8 @@ describe('environmentSchema', () => {
     expect(value.SESSION_COOKIE_NAME).toBe('prasa_admin_session');
     expect(value.SESSION_IDLE_TIMEOUT_MINUTES).toBe(30);
     expect(value.SESSION_ABSOLUTE_TIMEOUT_HOURS).toBe(8);
+    expect(value.ENQUIRIES_ENABLED).toBe(false);
+    expect(value.ENQUIRY_NOTIFICATION_DELIVERY_ENABLED).toBe(false);
     expect(value.PASSWORD_RESET_DELIVERY_ENABLED).toBe(false);
   });
 
@@ -52,7 +54,7 @@ describe('environmentSchema', () => {
     ).toBeDefined();
   });
 
-  it('rejects enabling password reset without a delivery implementation', () => {
+  it('rejects enabling password reset without complete SMTP configuration', () => {
     expect(
       environmentSchema.validate({
         ...validEnvironment,

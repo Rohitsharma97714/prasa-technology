@@ -945,7 +945,19 @@ to meet an estimated completion date.
 
 ---
 
-## 21. References
+## 21. Implemented Enquiry and Recovery Phase
+
+Public and administrative enquiry APIs are implemented. Enquiry notification
+jobs, SMTP transport, bounded worker retries, reset-token hashing and
+AES-256-GCM reset payload encryption are implemented but disabled by
+configuration. The public enquiry enablement, notification enablement and
+password-recovery enablement flags remain false by default.
+
+Dedicated unit, mocked E2E and real PostgreSQL suites cover the implemented
+enquiry and recovery foundations. Admin frontend integration, real provider
+delivery, media uploads and enquiry frontend submission remain future work.
+
+## 22. References
 
 - Original SRS v2.0
 - SRS.md

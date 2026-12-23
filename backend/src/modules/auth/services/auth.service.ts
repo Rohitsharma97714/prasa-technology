@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { ApiException } from '../../../common/exceptions/api.exception';
 import type { AuthenticatedContext } from '../../../common/types/auth.types';
@@ -9,6 +11,13 @@ import { PasswordService } from './password.service';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { PasswordPolicyError } from './password-policy';
 import { SessionService } from './session.service';
+import { EmailQueueService } from '../../notifications/email-queue.service';
+import { SmtpService } from '../../notifications/smtp.service';
+import {
+  encryptSensitivePayload,
+  validatePayloadEncryptionKey,
+} from '../../notifications/sensitive-payload.crypto';
+import { Prisma } from '../../../generated/prisma/client';
 
 interface LoginResult {
   token: string;
@@ -22,6 +31,30 @@ interface LoginResult {
   };
 }
 
+const SERIALIZABLE_TRANSACTION_ATTEMPTS = 3;
+
+async function runSerializableTransaction<T>(
+  prisma: PrismaService,
+  operation: (transaction: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; attempt <= SERIALIZABLE_TRANSACTION_ATTEMPTS; attempt += 1) {
+    try {
+      return await prisma.$transaction(operation, {
+        isolationLevel: 'Serializable',
+      });
+    } catch (error) {
+      const serializationConflict =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034';
+      if (!serializationConflict || attempt === SERIALIZABLE_TRANSACTION_ATTEMPTS) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('Serializable transaction retry limit was exceeded.');
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -33,6 +66,9 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly attempts: LoginAttemptLimiter,
+    private readonly smtp: SmtpService,
+    private readonly emailQueue: EmailQueueService,
+    private readonly config: ConfigService,
   ) {}
 
   async login(
@@ -222,6 +258,24 @@ export class AuthService {
         context.admin.id,
         transaction,
       );
+      await transaction.passwordResetToken.updateMany({
+        where: { adminId: context.admin.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      await transaction.emailJob.updateMany({
+        where: {
+          adminId: context.admin.id,
+          jobType: 'PASSWORD_RESET',
+          status: { in: ['PENDING', 'PROCESSING'] },
+        },
+        data: {
+          status: 'FAILED',
+          lockedAt: null,
+          lockedBy: null,
+          lastError: 'Password changed',
+          payload: Prisma.JsonNull,
+        },
+      });
       await this.auditLogs.record(
         {
           adminId: context.admin.id,
@@ -249,6 +303,177 @@ export class AuthService {
       'PASSWORD_RESET_UNAVAILABLE',
       'Password reset is temporarily unavailable',
     );
+  }
+
+  async forgotPassword(
+    email: string,
+    requestId: string,
+  ): Promise<{ acknowledged: true }> {
+    if (!this.smtp.passwordResetEnabled) {
+      await this.passwordResetUnavailable(requestId);
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const account = await this.prisma.admin.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true, email: true, isActive: true },
+    });
+
+    if (account?.isActive) {
+      const key = validatePayloadEncryptionKey(
+        this.config.get<string>('RESET_TOKEN_PAYLOAD_ENCRYPTION_KEY'),
+      );
+      const rawToken = randomBytes(32).toString('base64url');
+      const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+      const ttl = this.config.get<number>('PASSWORD_RESET_TOKEN_TTL_MINUTES') ?? 15;
+      const expiresAt = new Date(Date.now() + ttl * 60_000);
+      const frontendUrl = this.config.getOrThrow<string>('FRONTEND_URL');
+      const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+      const encrypted = encryptSensitivePayload(
+        key,
+        resetUrl,
+        `password-reset:${account.id}:${tokenHash}`,
+      );
+
+      await runSerializableTransaction(this.prisma, async (transaction) => {
+        const now = new Date();
+        await transaction.passwordResetToken.updateMany({
+          where: { adminId: account.id, usedAt: null, expiresAt: { gt: now } },
+          data: { usedAt: now },
+        });
+        await transaction.passwordResetToken.create({
+          data: {
+            adminId: account.id,
+            tokenHash,
+            expiresAt,
+          },
+        });
+        await this.emailQueue.enqueuePasswordReset(
+          transaction,
+          account.id,
+          account.email,
+          encrypted as unknown as Prisma.InputJsonValue,
+          `password-reset:${account.id}:${tokenHash}`,
+        );
+        await this.auditLogs.record(
+          {
+            adminId: account.id,
+            action: 'PASSWORD_RESET_REQUESTED',
+            requestId,
+            metadata: { expiresAt: expiresAt.toISOString() },
+          },
+          transaction,
+        );
+      });
+    }
+
+    return { acknowledged: true };
+  }
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    requestId: string,
+  ): Promise<void> {
+    if (!this.smtp.passwordResetEnabled) {
+      await this.passwordResetUnavailable(requestId);
+    }
+
+    let passwordHash: string;
+    try {
+      passwordHash = await this.passwords.hash(newPassword);
+    } catch (error) {
+      if (error instanceof PasswordPolicyError) {
+        throw new ApiException(
+          400,
+          'VALIDATION_ERROR',
+          error instanceof Error ? error.message : 'New password is invalid',
+        );
+      }
+      throw error;
+    }
+
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const now = new Date();
+    const resetToken = await this.prisma.passwordResetToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+        admin: { isActive: true },
+      },
+      select: { id: true, adminId: true, admin: { select: { isActive: true } } },
+    });
+    if (!resetToken) {
+      throw new ApiException(
+        400,
+        'INVALID_RESET_TOKEN',
+        'Reset token is invalid or expired',
+      );
+    }
+
+    await runSerializableTransaction(this.prisma, async (transaction) => {
+      const consumed = await transaction.passwordResetToken.updateMany({
+        where: {
+          id: resetToken.id,
+          adminId: resetToken.adminId,
+          tokenHash,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+      if (consumed.count !== 1) {
+        throw new ApiException(
+          400,
+          'INVALID_RESET_TOKEN',
+          'Reset token is invalid or expired',
+        );
+      }
+      const account = await transaction.admin.findUnique({
+        where: { id: resetToken.adminId },
+        select: { id: true, passwordHash: true, isActive: true },
+      });
+      if (!account?.isActive) {
+        throw new ApiException(
+          400,
+          'INVALID_RESET_TOKEN',
+          'Reset token is invalid or expired',
+        );
+      }
+      await transaction.admin.update({
+        where: { id: account.id },
+        data: { passwordHash },
+      });
+      await transaction.passwordResetToken.updateMany({
+        where: { adminId: account.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      await this.sessions.revokeAll(account.id, transaction);
+      await transaction.emailJob.updateMany({
+        where: {
+          adminId: account.id,
+          jobType: 'PASSWORD_RESET',
+          status: { in: ['PENDING', 'PROCESSING'] },
+        },
+        data: {
+          status: 'FAILED',
+          lockedAt: null,
+          lockedBy: null,
+          lastError: 'Reset superseded',
+          payload: Prisma.JsonNull,
+        },
+      });
+      await this.auditLogs.record(
+        {
+          adminId: account.id,
+          action: 'ADMIN_PASSWORD_RESET_SUCCEEDED',
+          requestId,
+          metadata: { revokedSessions: true },
+        },
+        transaction,
+      );
+    });
   }
 
   private async recordFailedLogin(

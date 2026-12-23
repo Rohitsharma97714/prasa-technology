@@ -153,6 +153,12 @@ describe('Authentication HTTP flows (e2e with isolated Prisma mocks)', () => {
     admin: adminModel,
     session: sessionModel,
     activityLog: activityLogModel,
+    passwordResetToken: {
+      updateMany: jest.fn(async () => ({ count: 0 })),
+    },
+    emailJob: {
+      updateMany: jest.fn(async () => ({ count: 0 })),
+    },
   };
   const prismaMock = {
     $connect: jest.fn(),

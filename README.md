@@ -101,10 +101,12 @@ Run backend tests with `npm run test:backend` and `npm run test:e2e:backend`.
 provides cookie-based administrator sessions, CSRF protection, profile and
 password-change endpoints, and permission guards. Service, project, project
 category, blog, blog category and blog tag APIs are available for public reads
-and permission-protected administration. Password-reset endpoints return 503
-until secure email delivery is implemented. Administrator/role CRUD, the admin
-frontend, enquiry submission, email delivery, media upload/storage integration,
-and frontend-to-backend content integration remain unimplemented.
+and permission-protected administration. Public and administrative enquiry APIs,
+persistent SMTP email jobs, and secure password recovery are implemented behind
+configuration and authorization controls. Password recovery remains disabled
+until SMTP and the dedicated reset-payload encryption key are configured.
+Administrator/role CRUD, the admin frontend, media upload/storage integration,
+and frontend-to-backend enquiry/content integration remain outside this backend batch.
 
 Real PostgreSQL authentication and content integration tests use only the
 dedicated local `prasa_test` database. Follow the isolated setup in

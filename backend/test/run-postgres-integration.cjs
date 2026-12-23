@@ -96,6 +96,7 @@ async function main() {
     SESSION_SECRET: randomBytes(32).toString('base64url'),
     REVALIDATION_SECRET: randomBytes(32).toString('base64url'),
     PASSWORD_RESET_DELIVERY_ENABLED: 'false',
+    ENQUIRIES_ENABLED: 'true',
   };
   delete env.ADMIN_FULL_NAME;
   delete env.ADMIN_EMAIL;

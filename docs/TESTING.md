@@ -709,6 +709,17 @@ The runner is named `run-postgres-integration.cjs`; it validates that the
 connection is local and targets exactly `prasa_test` before applying migrations
 or starting tests. Do not set `TEST_DATABASE_URL` to `prasa_db`.
 
+### Implemented Enquiry and Recovery Test Suites
+
+Mocked HTTP E2E suites now cover public enquiry validation and enablement,
+password-recovery disabled behavior, trusted Origin and CSRF rejection,
+role-protected enquiry routes, status updates and notes.
+
+The real PostgreSQL suite discovers `enquiries.integration-case.ts` and tests
+transactional enquiry creation, published-service eligibility, role PII access,
+transactional notes and audits, authorized deletion, email-job ownership
+claims and reset-token hashing. All suites run only against `prasa_test`.
+
 ## 27. References
 
 - Original SRS v2.0, Sections 20, 22 and 29
