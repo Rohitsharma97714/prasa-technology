@@ -28,6 +28,7 @@ import { SessionService } from './services/session.service';
     PermissionGuard,
   ],
   exports: [
+    PasswordService,
     CsrfService,
     CsrfGuard,
     PermissionGuard,

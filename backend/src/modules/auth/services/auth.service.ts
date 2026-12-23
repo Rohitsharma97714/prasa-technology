@@ -31,28 +31,30 @@ interface LoginResult {
   };
 }
 
-const SERIALIZABLE_TRANSACTION_ATTEMPTS = 3;
+const RECOVERY_TRANSACTION_ATTEMPTS = 3;
 
-async function runSerializableTransaction<T>(
+async function runRecoveryTransaction<T>(
   prisma: PrismaService,
   operation: (transaction: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 1; attempt <= SERIALIZABLE_TRANSACTION_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= RECOVERY_TRANSACTION_ATTEMPTS; attempt += 1) {
     try {
       return await prisma.$transaction(operation, {
-        isolationLevel: 'Serializable',
+        // Both recovery operations lock the administrator row before reading
+        // or modifying tokens. A waiting operation must see committed changes.
+        isolationLevel: 'ReadCommitted',
       });
     } catch (error) {
-      const serializationConflict =
+      const transactionConflict =
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2034';
-      if (!serializationConflict || attempt === SERIALIZABLE_TRANSACTION_ATTEMPTS) {
+      if (!transactionConflict || attempt === RECOVERY_TRANSACTION_ATTEMPTS) {
         throw error;
       }
     }
   }
 
-  throw new Error('Serializable transaction retry limit was exceeded.');
+  throw new Error('Recovery transaction retry limit was exceeded.');
 }
 
 @Injectable()
@@ -116,6 +118,7 @@ export class AuthService {
         const updated = await transaction.admin.updateMany({
           where: {
             id: account.id,
+            email: normalizedEmail,
             isActive: true,
             passwordHash: account.passwordHash,
           },
@@ -214,7 +217,7 @@ export class AuthService {
       currentPassword,
       account?.passwordHash,
     );
-    if (!account || !account.isActive || !validCurrentPassword) {
+    if (!account || account.id !== context.admin.id || !account.isActive || !validCurrentPassword) {
       throw new ApiException(
         401,
         'INVALID_CREDENTIALS',
@@ -241,6 +244,7 @@ export class AuthService {
       const updated = await transaction.admin.updateMany({
         where: {
           id: context.admin.id,
+          email: context.admin.email,
           isActive: true,
           passwordHash: account.passwordHash,
         },
@@ -335,7 +339,13 @@ export class AuthService {
         `password-reset:${account.id}:${tokenHash}`,
       );
 
-      await runSerializableTransaction(this.prisma, async (transaction) => {
+      await runRecoveryTransaction(this.prisma, async (transaction) => {
+        await transaction.$queryRaw`SELECT id FROM admins WHERE id = ${account.id}::uuid FOR UPDATE`;
+        const current = await transaction.admin.findFirst({
+          where: { id: account.id, email: normalizedEmail, isActive: true },
+          select: { id: true },
+        });
+        if (!current) return;
         const now = new Date();
         await transaction.passwordResetToken.updateMany({
           where: { adminId: account.id, usedAt: null, expiresAt: { gt: now } },
@@ -412,29 +422,32 @@ export class AuthService {
       );
     }
 
-    await runSerializableTransaction(this.prisma, async (transaction) => {
-      const consumed = await transaction.passwordResetToken.updateMany({
-        where: {
-          id: resetToken.id,
-          adminId: resetToken.adminId,
-          tokenHash,
-          usedAt: null,
-          expiresAt: { gt: now },
-        },
-        data: { usedAt: now },
+    await runRecoveryTransaction(this.prisma, async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM admins WHERE id = ${resetToken.adminId}::uuid FOR UPDATE`;
+      const account = await transaction.admin.findUnique({
+        where: { id: resetToken.adminId },
+        select: { id: true, isActive: true },
       });
-      if (consumed.count !== 1) {
+      if (!account?.isActive) {
         throw new ApiException(
           400,
           'INVALID_RESET_TOKEN',
           'Reset token is invalid or expired',
         );
       }
-      const account = await transaction.admin.findUnique({
-        where: { id: resetToken.adminId },
-        select: { id: true, passwordHash: true, isActive: true },
+
+      const consumedAt = new Date();
+      const consumed = await transaction.passwordResetToken.updateMany({
+        where: {
+          id: resetToken.id,
+          adminId: resetToken.adminId,
+          tokenHash,
+          usedAt: null,
+          expiresAt: { gt: consumedAt },
+        },
+        data: { usedAt: consumedAt },
       });
-      if (!account?.isActive) {
+      if (consumed.count !== 1) {
         throw new ApiException(
           400,
           'INVALID_RESET_TOKEN',
@@ -447,7 +460,7 @@ export class AuthService {
       });
       await transaction.passwordResetToken.updateMany({
         where: { adminId: account.id, usedAt: null },
-        data: { usedAt: now },
+        data: { usedAt: consumedAt },
       });
       await this.sessions.revokeAll(account.id, transaction);
       await transaction.emailJob.updateMany({

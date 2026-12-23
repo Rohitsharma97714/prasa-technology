@@ -9,6 +9,7 @@ import { CsrfGuard } from './common/guards/csrf.guard';
 import { PermissionGuard } from './common/guards/permission.guard';
 import { SessionAuthGuard } from './common/guards/session-auth.guard';
 import { environmentSchema } from './config/environment.schema';
+import { AdministrationModule } from './modules/administration/administration.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { BlogsModule } from './modules/blogs/blogs.module';
@@ -47,6 +48,7 @@ import { PrismaModule } from './prisma/prisma.module';
     }),
     PrismaModule,
     AuthModule,
+    AdministrationModule,
     HealthModule,
     ServicesModule,
     ProjectsModule,

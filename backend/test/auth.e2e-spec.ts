@@ -74,11 +74,12 @@ describe('Authentication HTTP flows (e2e with isolated Prisma mocks)', () => {
         where,
         data,
       }: {
-        where: { id: string; isActive?: boolean; passwordHash?: string };
+        where: { id: string; email?: string; isActive?: boolean; passwordHash?: string };
         data: { lastLoginAt?: Date; passwordHash?: string };
       }) => {
         if (
           where.id !== admin.id ||
+          (where.email !== undefined && where.email !== admin.email) ||
           (where.isActive && !admin.isActive) ||
           (where.passwordHash && where.passwordHash !== admin.passwordHash)
         ) {
