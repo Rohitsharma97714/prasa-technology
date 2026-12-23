@@ -761,6 +761,26 @@ name other than `prasa_test`, verifies the connected database identity before
 migrations, and passes its dedicated `TEST_DATABASE_URL` to child processes.
 Keep that URL in the ignored `backend/.env.test`; never point it at `prasa_db`.
 
+## 29. Enquiry and Password-Recovery Controls
+
+Public enquiry submission is disabled unless `ENQUIRIES_ENABLED=true`. It
+requires pre-authentication CSRF and the exact configured origin. Full name,
+subject, message, phone, email, company and budget fields are bounded and
+unknown properties are rejected. Published services only may be selected.
+
+Enquiry persistence and required notification-job creation are transactional.
+SMTP and password-reset delivery remain disabled by default. Separate flags
+control enquiry notifications and password-reset delivery. Email jobs use
+bounded batches, 10-minute processing leases, claim-owner fencing and a maximum
+of five attempts. At-least-once delivery is possible; exactly-once delivery
+cannot be guaranteed.
+
+Password-reset tokens are 256-bit random values whose SHA-256 hashes are stored.
+Reset URLs are encrypted with AES-256-GCM using a dedicated 32-byte key,
+fresh nonce and job-context associated data. Successful resets consume the
+token, update the password, revoke sessions, invalidate other reset tokens,
+invalidate obsolete reset jobs and record an audit event in one transaction.
+
 ## 30. References
 
 - Original SRS v2.0, Section 19

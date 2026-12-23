@@ -148,6 +148,7 @@ export class AuthController {
     },
   })
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiHeader({ name: 'Origin', required: true })
   @ApiOkResponse({
     description: 'Administrator authenticated.',
     schema: {
@@ -201,6 +202,7 @@ export class AuthController {
   @ApiCookieAuth('session-cookie')
   @ApiNoContentResponse({ description: 'Session revoked and cookie cleared.' })
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiHeader({ name: 'Origin', required: true })
   @ApiForbiddenResponse({
     description: 'Invalid origin or CSRF token.',
     schema: errorSchema('CSRF_VALIDATION_FAILED'),
@@ -320,7 +322,7 @@ export class AuthController {
 
   @Post('forgot-password')
   @Public()
-  @HttpCode(HttpStatus.SERVICE_UNAVAILABLE)
+  @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @Throttle({
     default: {
@@ -346,15 +348,20 @@ export class AuthController {
     schema: errorSchema('RATE_LIMIT_EXCEEDED'),
   })
   async forgotPassword(
-    @Body() _dto: ForgotPasswordDto,
+    @Body() dto: ForgotPasswordDto,
     @Req() request: AuthenticatedRequest,
-  ): Promise<never> {
-    return this.auth.passwordResetUnavailable(request.requestId);
+  ) {
+    await this.auth.forgotPassword(dto.email, request.requestId);
+    return {
+      success: true,
+      message:
+        'If the account is eligible, password-reset instructions have been sent',
+    };
   }
 
   @Post('reset-password')
   @Public()
-  @HttpCode(HttpStatus.SERVICE_UNAVAILABLE)
+  @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @Throttle({
     default: {
@@ -380,10 +387,18 @@ export class AuthController {
     schema: errorSchema('RATE_LIMIT_EXCEEDED'),
   })
   async resetPassword(
-    @Body() _dto: ResetPasswordDto,
+    @Body() dto: ResetPasswordDto,
     @Req() request: AuthenticatedRequest,
-  ): Promise<never> {
-    return this.auth.passwordResetUnavailable(request.requestId);
+  ) {
+    await this.auth.resetPassword(
+      dto.token,
+      dto.newPassword,
+      request.requestId,
+    );
+    return {
+      success: true,
+      message: 'Password reset successfully',
+    };
   }
 
   private requireAuth(request: AuthenticatedRequest) {

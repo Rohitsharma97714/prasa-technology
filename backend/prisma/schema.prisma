@@ -157,6 +157,7 @@ model PasswordResetToken {
   admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
   @@index([adminId, expiresAt])
+  @@index([expiresAt, usedAt])
   @@map("password_reset_tokens")
 }
 
@@ -380,6 +381,7 @@ model EmailJob {
   maxAttempts      Int           @default(3) @map("max_attempts")
   nextAttemptAt   DateTime      @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
   lockedAt        DateTime?     @map("locked_at") @db.Timestamptz(3)
+  lockedBy         String?       @map("locked_by") @db.VarChar(64)
   lastError       String?       @map("last_error")
   sentAt          DateTime?     @map("sent_at") @db.Timestamptz(3)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -388,6 +390,8 @@ model EmailJob {
   admin           Admin?        @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@index([status, nextAttemptAt])
+  @@index([status, lockedAt])
+  @@index([status, lockedBy])
   @@index([enquiryId])
   @@index([adminId])
   @@map("email_jobs")

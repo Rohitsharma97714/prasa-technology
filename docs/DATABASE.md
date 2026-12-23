@@ -697,6 +697,7 @@ Purpose: Store reliable background email jobs.
 | max_attempts | INTEGER | Default 3 |
 | next_attempt_at | TIMESTAMPTZ | Default now |
 | locked_at | TIMESTAMPTZ | NULL |
+| locked_by | VARCHAR(64) | NULL |
 | last_error | TEXT | NULL |
 | sent_at | TIMESTAMPTZ | NULL |
 | created_at | TIMESTAMPTZ | Default now |

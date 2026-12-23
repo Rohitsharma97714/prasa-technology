@@ -413,6 +413,14 @@ Business rules:
 - Process email independently.
 - Apply rate limiting and spam protection.
 - Do not expose internal enquiry information.
+- Public submissions are limited to five requests per ten minutes per IP/account-key context.
+- `serviceId` must reference a currently published service. The submitted service name is stored as a snapshot.
+- `privacyConsent` must be true. Consent timestamp and `privacy-v1` version are server-derived.
+- The public acknowledgement does not confirm SMTP delivery.
+- SMTP-disabled deployments persist enquiries without an email backlog.
+- Full name is limited to 2–100 characters and subject to 5–150 characters.
+- Email is limited to 254 characters, phone to 7–15 digits plus an optional leading `+`,
+  company name to 150 characters, budget to 100 characters and message to 3000 characters.
 
 ---
 
@@ -610,14 +618,12 @@ public media URL resolution are not implemented yet.
 
 | Method | Endpoint |
 |---|---|
-| GET | /enquiries |
-| GET | /enquiries/:id |
-| PATCH | /enquiries/:id |
-| DELETE | /enquiries/:id |
-| GET | /enquiries/:id/notes |
-| POST | /enquiries/:id/notes |
-| PATCH | /enquiries/:id/notes/:noteId |
-| DELETE | /enquiries/:id/notes/:noteId |
+| GET | /admin/enquiries |
+| GET | /admin/enquiries/:id |
+| DELETE | /admin/enquiries/:id |
+| GET | /admin/enquiries/:id/notes |
+| POST | /admin/enquiries/:id/notes |
+| PATCH | /admin/enquiries/:id/status |
 
 Supported filters:
 
@@ -626,6 +632,8 @@ Supported filters:
 - search
 - fromDate
 - toDate
+- source
+- sort
 - page
 - limit
 
