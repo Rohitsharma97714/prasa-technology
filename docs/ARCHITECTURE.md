@@ -1005,8 +1005,8 @@ authentication public routes carry explicit public metadata.
 
 Password reset remains disabled with HTTP 503 until a secure notification
 provider is available. The database has no plaintext reset-token email-job
-payload. Administrator and role-management CRUD routes are intentionally not
-implemented; profile updates cannot change roles or permissions.
+payload. Administrator and custom-role management use dedicated permission-protected
+routes. The self-service profile endpoint still cannot change roles or permissions.
 
 ---
 
@@ -1682,6 +1682,16 @@ frontend and administrator interface integration remain separate phases.
 - DEPLOYMENT.md
 - ROADMAP.md
 - CONTRIBUTING.md
+
+---
+
+### Administration module
+
+The administration module depends on AuthModule and AuditLogsModule and uses
+the shared Prisma service. It does not add tables or permissions. Management
+mutations acquire a transaction-scoped advisory lock and recheck the actor's
+current account, session and grants. The independent reporting service exposes
+permission-scoped dashboard statistics and read-only audit projections.
 
 ---
 

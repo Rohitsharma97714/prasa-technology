@@ -646,8 +646,8 @@ fragment. Swagger is enabled only outside production.
   hourly cleanup task.
 - Session authentication checks administrator active status and resolves the
   current role permissions from the database for every request. Role and
-  permission changes therefore affect the next request. There are no admin
-  deactivation, role-management, or business CRUD endpoints in this phase.
+  permission changes therefore affect subsequent requests. Administrator
+  and custom role management are implemented with additional transaction checks.
 - Global guards run after request throttling: session authentication, CSRF,
   then permission checks. Public routes must carry explicit public metadata.
   Authenticated-only endpoints are explicitly marked; any other protected
@@ -680,8 +680,8 @@ fragment. Swagger is enabled only outside production.
   responses are not stored by shared or browser caches.
 - The `ADMIN` seed no longer grants `enquiries.delete`, matching the documented
   role matrix. Permission decisions use database relationships, not client
-  role claims. Since administrator and role CRUD are absent, the last active
-  Super Admin cannot be demoted or deactivated through this API.
+  role claims. Administration writes serialize account/role changes and
+  explicitly prevent removing the last active Super Admin.
 - The seed creates no administrator unless all three bootstrap variables
   (`ADMIN_FULL_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) are supplied. It uses
   Argon2id, refuses a second bootstrap Super Admin, and does not replace an
@@ -704,9 +704,32 @@ Do not enable authentication-dependent business or administrative routes
 until those routes have explicit permission metadata and corresponding
 authorization tests. Reverse proxies must not be trusted implicitly: Express
 `trust proxy` is unset; configure only known proxy addresses and have the
-proxy overwrite forwarded headers. This foundation still lacks email-based
-password recovery, admin CRUD and the admin frontend, and is not by itself
-production-ready.
+proxy overwrite forwarded headers. Production provider verification, shared
+rate limiting and admin frontend acceptance remain outstanding.
+
+### Administrator management controls
+
+Administrator and role mutations require the existing permission guard, trusted
+Origin, session-bound CSRF, and revalidation of the active Super Admin and
+session inside the transaction. A dedicated PostgreSQL transaction advisory
+lock serializes management writes; administrator row locks coordinate with
+login, password changes and recovery. This invariant assumes account changes
+use these API paths; direct SQL or out-of-band scripts must preserve it.
+Self-deactivation, self-demotion and self-email changes are rejected.
+System roles are immutable and privileged permissions cannot be granted to
+custom roles. Account access changes revoke sessions and outstanding reset
+tokens and scrub pending/processing reset job payloads. Email changes are
+included in login credential comparison and recovery rechecks the current
+active recipient under a row lock. Recovery uses Read Committed transactions
+with the administrator lock acquired before token revalidation or mutation;
+concurrent consumption must allow exactly one success. Other explicit
+management and credential mutations coordinate using the same row lock.
+Already executing requests or already
+delivered messages cannot be recalled; revoked reset tokens are unusable.
+Changes and audit records commit together. Audit and dashboard projections
+exclude arbitrary audit metadata, credential hashes, raw tokens and customer
+contact details. Existing unresolved dependency findings remain production
+blockers until reviewed and remediated.
 
 The service, project, and blog content APIs now use the existing permission
 guard and require CSRF/origin validation for mutations. Rich HTML is stored

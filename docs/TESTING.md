@@ -750,4 +750,20 @@ tests use controlled fake transport fixtures. Run independently with
 
 ---
 
+### Administration integration suite
+
+Run `npm run test:integration --workspace=backend` with the existing isolated
+`backend/.env.test` configuration; the runner and suite explicitly check
+`current_database() = 'prasa_test'`. The suite creates uniquely named
+administrator and custom-role fixtures, uses real HTTP authentication and
+CSRF, and removes only its own users, roles and associated audit events.
+It exercises permission denial, system role immutability, invalid grants,
+normalized email, Argon2id storage, credential-free responses, session
+ownership/revocation, role changes, activation/deactivation, dashboard
+scoping, audit access and two concurrent Super Admin deactivation attempts.
+The policy unit suite checks reserved roles and privileged permission grants.
+Never run integration tests against development or production databases.
+
+---
+
 End of Document

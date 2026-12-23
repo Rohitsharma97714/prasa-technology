@@ -109,11 +109,15 @@ Media upload, metadata and visibility management, approved testimonials, public
 website settings and internal redirects are implemented in the backend. Media
 uses a development-only local storage adapter; files must remain outside
 public web directories. Production startup intentionally fails closed until
-approved object storage is implemented. Administrator/role CRUD, the admin
-frontend, public frontend integration and real SMTP/object-storage testing
-remain outside this backend batch.
+approved object storage is implemented. Administrator accounts, custom role
+permissions, session management, dashboard summaries and read-only activity
+logs are implemented under `/api/v1/admin`. The admin frontend, public
+frontend integration and real SMTP/object-storage testing remain future work.
+Bootstrap the first Super Admin using the existing seed instructions; use the
+authenticated administrator APIs for subsequent accounts. Never log or send
+administrator passwords through insecure channels.
 
-Real PostgreSQL authentication, content, enquiries, recovery and CMS integration tests use only the
+Real PostgreSQL authentication, content, enquiries, recovery, CMS and administration integration tests use only the
 dedicated local `prasa_test` database. Follow the isolated setup in
 [docs/TESTING.md](docs/TESTING.md) and run
 `npm run test:integration --workspace=backend`.

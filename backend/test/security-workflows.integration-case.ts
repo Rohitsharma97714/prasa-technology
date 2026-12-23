@@ -470,11 +470,11 @@ describe('Real PostgreSQL notification and recovery workflows (fake SMTP)', () =
     expect(await prisma.passwordResetToken.count({ where: { adminId: admin.id } })).toBe(1);
   });
 
-  it('retries serializable P2034 conflicts and keeps concurrent forgot-password requests consistent', async () => {
+  it('retries P2034 transaction conflicts and keeps concurrent forgot-password requests consistent', async () => {
     const admin = await createAdmin('forgot-race');
     const prismaSpy = jest.spyOn(prisma, '$transaction');
     prismaSpy.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError(
-      'Injected serialization conflict for retry verification.',
+      'Injected transaction conflict for retry verification.',
       { code: 'P2034', clientVersion: 'integration-test' },
     ));
     try {
@@ -523,6 +523,11 @@ describe('Real PostgreSQL notification and recovery workflows (fake SMTP)', () =
       resetPassword(token, `New!${randomBytes(20).toString('hex')}a9`),
     ]);
     expect(attempts.map(({ status }) => status).sort()).toEqual([200, 400]);
+    const rejected = attempts.find(({ status }) => status === 400);
+    expect(rejected?.body.error.code).toBe('INVALID_RESET_TOKEN');
+    expect(await prisma.activityLog.count({
+      where: { adminId: admin.id, action: 'ADMIN_PASSWORD_RESET_SUCCEEDED' },
+    })).toBe(1);
     expect(await prisma.passwordResetToken.count({ where: { adminId: admin.id, usedAt: null } })).toBe(0);
   });
 

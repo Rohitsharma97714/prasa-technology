@@ -440,8 +440,13 @@ session and appropriate permissions.
 | GET | /dashboard/stats |
 | GET | /dashboard/recent-activities |
 
-Dashboard data shall respect administrator
-permissions.
+Both routes require `dashboard.read` and return no-store responses.
+Stats contain only sections for which the caller has the corresponding module
+permission. Content and enquiry statistics are grouped by status using
+`{ status, _count: { _all } }`; administrator statistics group by `isActive`.
+Recent enquiries expose only ID, service name, status and creation date.
+Recent activities contain at most ten events; without `audit-logs.read`, only
+the caller's permitted service/project/blog activity is included.
 
 ### 9.2 Services Management
 
@@ -752,9 +757,21 @@ actions, not directly through the input DTO.
 | POST | /users/:id/activate |
 | POST | /users/:id/deactivate |
 | POST | /users/:id/revoke-sessions |
+| GET | /users/:id/sessions |
+| POST | /users/:id/sessions/:sessionId/revoke |
 
-Administrator deactivation is preferred over
-permanent account deletion.
+All endpoints require `users.manage`; mutations additionally require a
+currently authorized active Super Admin. Lists accept page, limit, search,
+roleId and isActive. Account creation accepts fullName, email, password and
+roleId. PATCH accepts fullName, email and roleId only. Email is normalized.
+Passwords use the existing Argon2id and password policy; no password or token
+hash is returned. Disable accounts rather than deleting them. Self-demotion,
+self-email-change and self-deactivation are forbidden. A role/email change or
+activation/deactivation invalidates sessions, outstanding reset tokens and
+queued reset payloads. Action endpoints return 200; creation returns 201.
+Session listings are paginated, omit token hashes, and indicate whether a
+session remains active under current expiry rules. Revocation returns
+`{ revokedSessions: number }`; a session ID must belong to the specified user.
 
 ### 9.12 Roles and Permissions
 
@@ -768,8 +785,16 @@ permanent account deletion.
 | GET | /permissions |
 | PUT | /roles/:id/permissions |
 
-Role assignment and permission changes shall
-require elevated administrative privileges.
+These endpoints require `roles.manage`; mutations additionally require an
+active Super Admin. Role listings support page and limit. Create accepts
+name (uppercase letters, digits and underscore, 2–50 characters), optional
+description and permissions (an array of existing permission codes).
+PATCH changes a custom role's name or description. PUT replaces all custom
+role permissions atomically and revokes assigned administrators' sessions.
+System roles cannot be modified or deleted. Custom roles may not receive
+users.manage, roles.manage, audit-logs.read or enquiries.delete.
+Deleting an assigned role returns 409 even when its users are inactive.
+Successful deletion returns 204.
 
 ### 9.13 Website Settings
 
@@ -784,6 +809,11 @@ and validated value types can be read or changed. Public values are available
 at `/api/v1/settings/public`.
 
 ### 9.14 Activity Logs
+
+Read-only routes require `audit-logs.read`. Responses omit arbitrary metadata
+and expose IDs, actor name if stored, action, entity type/ID, request ID and
+createdAt. Dates are inclusive ISO-8601 instants; invalid ranges return 400.
+Default pagination is page 1, limit 10 (maximum 100).
 
 | Method | Endpoint |
 |---|---|

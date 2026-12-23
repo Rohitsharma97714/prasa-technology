@@ -962,9 +962,16 @@ delivery and enquiry frontend submission remain future work.
 The backend now provides media upload/visibility controls, testimonials,
 registered website settings and internal redirects. Local development storage
 and isolated PostgreSQL tests are implemented. Production object storage,
-administrator/role management, the admin frontend, public frontend integration,
+the admin frontend, public frontend integration,
 browser acceptance testing, vulnerability remediation and production deployment
 remain future work.
+
+### Implemented administrator backend phase
+
+Administrator account lifecycle, custom roles and permission replacement,
+session listing/revocation, permission-scoped dashboard and read-only audit
+logs are implemented using existing tables. The next phase is admin frontend
+and public API integration, followed by browser acceptance and deployment.
 
 ## 22. References
 
