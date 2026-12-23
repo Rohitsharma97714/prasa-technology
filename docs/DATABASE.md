@@ -1601,6 +1601,21 @@ on measured performance.
 
 ---
 
+### CMS Reference Consistency
+
+No schema migration is required for the media, testimonial, setting and redirect
+backend. The existing foreign keys protect service/project/blog image references.
+The company logo is a JSON setting, not a foreign key; it is normalized to a
+lowercase UUID and checked under the same exclusive media row lock as other
+references. The setting writer and testimonial/reference writers take a shared
+media row lock; published content edits and publication first lock the content
+row so the validated media relationship cannot be replaced concurrently.
+
+Do not manually change media references or visibility outside the CMS write
+protocol. Direct SQL can bypass application-level checks. Local filesystem
+cleanup is separate from the database transaction and requires reconciliation
+on failure.
+
 ## 27. Document References
 
 - Original PRASA SRS v2.0

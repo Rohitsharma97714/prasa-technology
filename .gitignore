@@ -35,6 +35,7 @@ Thumbs.db
 
 # Local media uploads
 uploads/
+.local-storage/
 
 # Temporary files
 tmp/

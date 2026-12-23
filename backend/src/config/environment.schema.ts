@@ -1,4 +1,8 @@
 import Joi from 'joi';
+import path from 'node:path';
+
+const MAX_MEDIA_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_MEDIA_IMAGE_PIXELS = 40_000_000;
 
 export const environmentSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -70,6 +74,17 @@ export const environmentSchema = Joi.object({
     .allow('')
     .default(''),
   STORAGE_PROVIDER: Joi.string().valid('local', 's3').default('local'),
+  STORAGE_LOCAL_ROOT: Joi.string().min(1).default('../.local-storage/media'),
+  MEDIA_MAX_UPLOAD_BYTES: Joi.number()
+    .integer()
+    .min(1024)
+    .max(MAX_MEDIA_UPLOAD_BYTES)
+    .default(MAX_MEDIA_UPLOAD_BYTES),
+  MEDIA_MAX_IMAGE_PIXELS: Joi.number()
+    .integer()
+    .min(1_000_000)
+    .max(MAX_MEDIA_IMAGE_PIXELS)
+    .default(MAX_MEDIA_IMAGE_PIXELS),
   STORAGE_BUCKET: Joi.string().allow('').default(''),
   STORAGE_ACCESS_KEY: Joi.string().allow('').default(''),
   STORAGE_SECRET_KEY: Joi.string().allow('').default(''),
@@ -89,6 +104,24 @@ export const environmentSchema = Joi.object({
       !keyValid ||
       Boolean(value.SMTP_USER) !== Boolean(value.SMTP_PASSWORD);
     if (missing) return helpers.error('any.invalid');
+  }
+  if (
+    value.STORAGE_PROVIDER !== 'local' ||
+    value.NODE_ENV === 'production'
+  ) {
+    return helpers.error('any.invalid');
+  }
+  const storageRoot = path.resolve(process.cwd(), value.STORAGE_LOCAL_ROOT);
+  const publicRoots = [
+    path.resolve(process.cwd(), 'public'),
+    path.resolve(process.cwd(), '../frontend/public'),
+    path.resolve(process.cwd(), 'frontend/public'),
+  ];
+  if (publicRoots.some((publicRoot) => {
+    const relative = path.relative(publicRoot, storageRoot);
+    return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+  })) {
+    return helpers.error('any.invalid');
   }
   return value;
 });

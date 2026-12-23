@@ -14,6 +14,8 @@ describe('environmentSchema', () => {
     expect(value.NODE_ENV).toBe('development');
     expect(value.PORT).toBe(4000);
     expect(value.STORAGE_PROVIDER).toBe('local');
+    expect(value.MEDIA_MAX_UPLOAD_BYTES).toBe(5 * 1024 * 1024);
+    expect(value.MEDIA_MAX_IMAGE_PIXELS).toBe(40_000_000);
     expect(value.SESSION_COOKIE_NAME).toBe('prasa_admin_session');
     expect(value.SESSION_IDLE_TIMEOUT_MINUTES).toBe(30);
     expect(value.SESSION_ABSOLUTE_TIMEOUT_HOURS).toBe(8);
@@ -67,5 +69,32 @@ describe('environmentSchema', () => {
     const { error } = environmentSchema.validate(validEnvironment);
 
     expect(error).toBeUndefined();
+  });
+
+  it('rejects unsupported production or public-directory media storage', () => {
+    expect(
+      environmentSchema.validate({
+        ...validEnvironment,
+        NODE_ENV: 'production',
+      }).error,
+    ).toBeDefined();
+    expect(
+      environmentSchema.validate({
+        ...validEnvironment,
+        STORAGE_LOCAL_ROOT: './public/media',
+      }).error,
+    ).toBeDefined();
+    expect(
+      environmentSchema.validate({
+        ...validEnvironment,
+        STORAGE_LOCAL_ROOT: '../frontend/public/media',
+      }).error,
+    ).toBeDefined();
+    expect(
+      environmentSchema.validate({
+        ...validEnvironment,
+        STORAGE_PROVIDER: 's3',
+      }).error,
+    ).toBeDefined();
   });
 });

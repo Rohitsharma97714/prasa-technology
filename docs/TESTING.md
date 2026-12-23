@@ -720,6 +720,25 @@ transactional enquiry creation, published-service eligibility, role PII access,
 transactional notes and audits, authorized deletion, email-job ownership
 claims and reset-token hashing. All suites run only against `prasa_test`.
 
+The real PostgreSQL CMS suite in `cms.integration-case.ts` verifies public and
+private media upload/access and role restrictions, draft-by-default testimonial
+publication and sanitization, registered settings visibility and authorization,
+and redirect chain resolution/cycle rejection. These tests use the real
+application and PostgreSQL database; image upload uses generated fixtures and
+does not send email. Unit tests cover media signature/decoder validation,
+metadata stripping, storage-key safety/collision behavior, setting validation,
+and redirect path and graph rules.
+
+PR #20 regression cases cover all documented multipart fields, strict nullable
+field and boolean validation, canonical logo UUIDs, concurrent logo assignment
+versus media deletion, concurrent publication versus private-image edits across
+services/projects/blogs, and public testimonial avatar integrity. CMS cleanup
+is gated by confirmed prasa_test identity, restores touched setting snapshots
+before deleting generated fixtures, and never targets the development database.
+The integration runner explicitly disables real enquiry/reset delivery; recovery
+tests use controlled fake transport fixtures. Run independently with
+`npm run test:integration --workspace=backend`.
+
 ## 27. References
 
 - Original SRS v2.0, Sections 20, 22 and 29

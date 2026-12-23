@@ -6,6 +6,8 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   hasReadableText,
+  lockImageMedia,
+  lockPublicImageMedia,
   invalidTransition,
   notFound,
   normalizeSlug,
@@ -207,6 +209,7 @@ export class ServicesService {
     try {
       await this.validateMedia(this.prisma, dto.featuredMediaId);
       return await this.prisma.$transaction(async (transaction) => {
+        await lockImageMedia(transaction, [dto.featuredMediaId]);
         const created = await transaction.service.create({
           data,
           select: ADMIN_SERVICE_SELECT,
@@ -235,71 +238,81 @@ export class ServicesService {
     actor: AdminIdentity,
     requestId: string,
   ) {
-    const current = await this.getAdminById(id);
-    this.assertEditable(current.status, actor);
-    if (current.status === 'PUBLISHED' && dto.slug !== undefined) {
-      const newSlug = normalizeSlug(dto.slug, 180);
-      if (newSlug !== current.slug) {
-        resourceConflict(
-          'Changing a published slug requires redirect management',
-        );
-      }
-    }
-
-    const data: Prisma.ServiceUncheckedUpdateInput = {
-      ...(dto.title === undefined
-        ? {}
-        : { title: this.plainRequired(dto.title, 'title') }),
-      ...(dto.slug === undefined
-        ? {}
-        : { slug: normalizeSlug(dto.slug, 180) }),
-      ...(dto.shortDescription === undefined
-        ? {}
-        : {
-            shortDescription: this.plainRequired(
-              dto.shortDescription,
-              'shortDescription',
-            ),
-          }),
-      ...(dto.description === undefined
-        ? {}
-        : { description: this.richRequired(dto.description, 'description') }),
-      ...(dto.featuredMediaId === undefined
-        ? {}
-        : { featuredMediaId: dto.featuredMediaId }),
-      ...(dto.features === undefined ? {} : { features: jsonValue(dto.features) }),
-      ...(dto.benefits === undefined ? {} : { benefits: jsonValue(dto.benefits) }),
-      ...(dto.processSteps === undefined
-        ? {}
-        : { processSteps: jsonValue(dto.processSteps) }),
-      ...(dto.technologies === undefined
-        ? {}
-        : { technologies: this.cleanStringArray(dto.technologies) }),
-      ...(dto.faqs === undefined ? {} : { faqs: jsonValue(dto.faqs) }),
-      ...(dto.isFeatured === undefined ? {} : { isFeatured: dto.isFeatured }),
-      ...(dto.displayOrder === undefined ? {} : { displayOrder: dto.displayOrder }),
-      ...(dto.seoTitle === undefined
-        ? {}
-        : { seoTitle: this.optionalPlain(dto.seoTitle) }),
-      ...(dto.metaDescription === undefined
-        ? {}
-        : { metaDescription: this.optionalPlain(dto.metaDescription) }),
-      updatedBy: actor.id,
-    };
-
     try {
-      await this.validateMedia(
-        this.prisma,
-        dto.featuredMediaId,
-        current.status === 'PUBLISHED',
-      );
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM services WHERE id = ${id}::uuid FOR UPDATE
+        `;
+        const current = await transaction.service.findUnique({
+          where: { id },
+          select: ADMIN_SERVICE_SELECT,
+        });
+        if (!current) notFound();
+        this.assertEditable(current.status, actor);
+        if (current.status === 'PUBLISHED' && dto.slug !== undefined) {
+          const newSlug = normalizeSlug(dto.slug, 180);
+          if (newSlug !== current.slug) {
+            resourceConflict(
+              'Changing a published slug requires redirect management',
+            );
+          }
+        }
+
+        const data: Prisma.ServiceUncheckedUpdateInput = {
+          ...(dto.title === undefined
+            ? {}
+            : { title: this.plainRequired(dto.title, 'title') }),
+          ...(dto.slug === undefined
+            ? {}
+            : { slug: normalizeSlug(dto.slug, 180) }),
+          ...(dto.shortDescription === undefined
+            ? {}
+            : {
+                shortDescription: this.plainRequired(
+                  dto.shortDescription,
+                  'shortDescription',
+                ),
+              }),
+          ...(dto.description === undefined
+            ? {}
+            : { description: this.richRequired(dto.description, 'description') }),
+          ...(dto.featuredMediaId === undefined
+            ? {}
+            : { featuredMediaId: dto.featuredMediaId }),
+          ...(dto.features === undefined ? {} : { features: jsonValue(dto.features) }),
+          ...(dto.benefits === undefined ? {} : { benefits: jsonValue(dto.benefits) }),
+          ...(dto.processSteps === undefined
+            ? {}
+            : { processSteps: jsonValue(dto.processSteps) }),
+          ...(dto.technologies === undefined
+            ? {}
+            : { technologies: this.cleanStringArray(dto.technologies) }),
+          ...(dto.faqs === undefined ? {} : { faqs: jsonValue(dto.faqs) }),
+          ...(dto.isFeatured === undefined ? {} : { isFeatured: dto.isFeatured }),
+          ...(dto.displayOrder === undefined ? {} : { displayOrder: dto.displayOrder }),
+          ...(dto.seoTitle === undefined
+            ? {}
+            : { seoTitle: this.optionalPlain(dto.seoTitle) }),
+          ...(dto.metaDescription === undefined
+            ? {}
+            : { metaDescription: this.optionalPlain(dto.metaDescription) }),
+          updatedBy: actor.id,
+        };
+
+        await this.validateMedia(
+          transaction,
+          dto.featuredMediaId,
+          current.status === 'PUBLISHED',
+        );
+        await lockImageMedia(transaction, [
+          dto.featuredMediaId === undefined
+            ? current.featuredMediaId
+            : dto.featuredMediaId,
+        ], current.status === 'PUBLISHED');
         const update = await transaction.service.updateMany({
           where: {
             id,
-            status: actor.permissions.includes('services.publish')
-              ? { in: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] }
-              : 'DRAFT',
+            status: current.status,
           },
           data,
         });
@@ -352,6 +365,9 @@ export class ServicesService {
   async publish(id: string, actor: AdminIdentity, requestId: string) {
     try {
       return await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT id FROM services WHERE id = ${id}::uuid FOR UPDATE
+        `;
         const current = await transaction.service.findUnique({
           where: { id },
           select: ADMIN_SERVICE_SELECT,
@@ -361,6 +377,7 @@ export class ServicesService {
           invalidTransition('Only draft services can be published');
         }
         this.assertPublishable(current);
+        await lockPublicImageMedia(transaction, [current.featuredMediaId]);
         await this.validateMedia(transaction, current.featuredMediaId, true);
         const result = await transaction.service.updateMany({
           where: { id, status: 'DRAFT' },

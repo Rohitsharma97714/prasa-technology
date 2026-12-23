@@ -365,13 +365,15 @@ accessible through public endpoints.
 
 GET /api/v1/testimonials
 
-Return approved and visible testimonials only.
+Return approved and visible testimonials only. Public responses omit
+administrative approval, visibility, creator, and private avatar metadata.
 
 ### 8.5 Public Website Settings
 
 GET /api/v1/settings/public
 
-Return explicitly approved public settings.
+Return only the public keys in the backend setting registry. Unsupported
+database keys and SMTP or other operational configuration are never exposed.
 
 ### 8.6 Customer Enquiry
 
@@ -594,7 +596,7 @@ Article HTML is sanitized with an allowlist before persistence and again when
 returned publicly. Service and project descriptions are sanitized before
 storage. Public content projections omit storage keys and other private media
 metadata; public records only expose media marked `PUBLIC`. Media upload and
-public media URL resolution are not implemented yet.
+public image content resolution are now available through the media API.
 
 ### 9.6 Blog Categories
 
@@ -662,13 +664,24 @@ Supported statuses:
 
 ### 9.9 Media Management
 
+Public endpoints:
+
 | Method | Endpoint |
 |---|---|
-| GET | /media |
-| GET | /media/:id |
-| POST | /media |
-| PATCH | /media/:id |
-| DELETE | /media/:id |
+| GET | /api/v1/media |
+| GET | /api/v1/media/:id |
+| GET | /api/v1/media/:id/content |
+
+Administrative route paths (prefix `/api/v1`):
+
+| Method | Endpoint |
+|---|---|
+| GET | /admin/media |
+| GET | /admin/media/:id |
+| GET | /admin/media/:id/content |
+| POST | /admin/media/upload |
+| PATCH | /admin/media/:id |
+| DELETE | /admin/media/:id |
 
 Upload format:
 
@@ -681,10 +694,23 @@ Form fields:
 - caption
 - visibility
 
-File validation shall occur before permanent storage.
+Only JPEG, PNG, and WebP image uploads are accepted. Uploads are signature,
+MIME, extension, decoder, dimension, and pixel-count validated and re-encoded
+without retaining source metadata. Uploads default to private. Only
+administrators with media deletion permission can request public visibility or
+include a visibility field in a media PATCH request. Metadata-only updates omit
+that field. Public list searches match alt text and captions, not original
+filenames.
+The storage key is never returned by public or administrative metadata APIs.
+Public content endpoints return public images only; private content requires
+the media update permission.
 
-Referenced media deletion shall return a conflict
-unless references are safely removed.
+Referenced media deletion and making media private while used by public
+content or the public company logo return 409. References and visibility
+checks are serialized with a PostgreSQL row lock.
+
+The local filesystem adapter is for development only. Production startup
+fails closed until an approved object-storage adapter is implemented.
 
 ### 9.10 Testimonials Management
 
@@ -694,7 +720,13 @@ unless references are safely removed.
 | GET | /testimonials/:id |
 | POST | /testimonials |
 | PATCH | /testimonials/:id |
+| POST | /testimonials/:id/publish |
+| POST | /testimonials/:id/unpublish |
 | DELETE | /testimonials/:id |
+
+Public testimonials are listed at GET /api/v1/testimonials. New records are
+created unapproved and hidden; management operations require
+`testimonials.manage`.
 
 Supported attributes:
 
@@ -704,9 +736,10 @@ Supported attributes:
 - testimonial
 - rating
 - avatarMediaId
-- isApproved
-- isVisible
 - displayOrder
+
+Approval and visibility are controlled through the publish and unpublish
+actions, not directly through the input DTO.
 
 ### 9.11 Administrator Management
 
@@ -746,8 +779,9 @@ require elevated administrative privileges.
 | GET | /settings/:key |
 | PATCH | /settings/:key |
 
-Setting values shall be validated according to
-their registered schemas.
+The administrative routes are under `/admin/settings`; only registered keys
+and validated value types can be read or changed. Public values are available
+at `/api/v1/settings/public`.
 
 ### 9.14 Activity Logs
 
@@ -778,8 +812,11 @@ or deletion endpoints.
 | PATCH | /redirects/:id |
 | DELETE | /redirects/:id |
 
-Redirect loops and unsafe destinations
-shall be prevented.
+Administrative routes are under `/admin/redirects`. The public resolver is
+`GET /api/v1/redirects/resolve?path=/old-path`. Only normalized internal
+paths are accepted; encoded query/fragment separators, loops, chains longer
+than five redirects, and reserved
+application paths are rejected. Redirect writes are serialized and audited.
 
 ---
 

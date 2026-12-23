@@ -552,13 +552,19 @@ Rules:
 
 ## 18. Media Storage
 
-Development:
+Development uses the private local filesystem adapter. Configure
+`STORAGE_LOCAL_ROOT` to a directory outside the web root; the default is
+`../.local-storage/media` relative to the backend working directory. Upload
+and pixel limits are controlled by `MEDIA_MAX_UPLOAD_BYTES` (maximum 5 MiB)
+and `MEDIA_MAX_IMAGE_PIXELS` (maximum 40 million). `.local-storage/` is
+ignored by Git and must be included in local backup/cleanup procedures as
+appropriate.
 
-- Local file storage.
-
-Production:
-
-- Approved object storage provider.
+No production object-storage adapter is implemented yet. Startup rejects
+production environments and unsupported providers rather than serving files
+from local storage. Do not enable production deployment of media until an
+approved private/public object-storage adapter, credential management,
+recovery, and access policies have been reviewed.
 
 Requirements:
 
@@ -569,6 +575,11 @@ Requirements:
 - Appropriate cache configuration.
 - Storage usage monitoring.
 - Recovery and retention strategy.
+
+Media rows and filesystem objects are not part of one atomic transaction.
+The service compensates for failed database inserts and reports cleanup
+failures; operators must reconcile orphaned files after a reported storage
+cleanup failure.
 
 ---
 

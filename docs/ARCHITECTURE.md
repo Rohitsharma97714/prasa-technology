@@ -1652,6 +1652,24 @@ measured operational requirements.
 
 ---
 
+### Implemented CMS Backend
+
+Media uploads use bounded multipart parsing, signature and decoder validation,
+re-encoding, and a development-only local storage abstraction. API responses
+never expose storage keys. The production object-storage adapter remains
+unimplemented. Published services, projects, blogs, testimonials and company
+logos must reference public images. Content writers lock their content row
+before checking its state and share-lock referenced media; media visibility
+changes and deletion take an exclusive media row lock before reference checks.
+Local file writes and PostgreSQL writes are not a single atomic resource;
+failed cleanup requires storage reconciliation.
+
+The testimonial, registered website-setting and internal redirect controllers
+use the shared permission, session, CSRF and audit infrastructure. Redirect
+graph writes are serialized by a database advisory lock; public resolution uses
+at most six indexed source lookups in a consistent database snapshot. Public
+frontend and administrator interface integration remain separate phases.
+
 ## 31. Document References
 
 - Original PRASA SRS v2.0
