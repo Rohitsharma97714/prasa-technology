@@ -122,9 +122,26 @@ async function stop(server) {
 function child(args, env) {
   return spawn(process.execPath, [next, ...args], { env, stdio: "inherit" });
 }
+function expectSecurityHeaders(response, privatePage = false) {
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(response.headers.get("referrer-policy"), privatePage ? "no-referrer" : "strict-origin-when-cross-origin");
+  assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+  const policy = response.headers.get("content-security-policy") ?? "";
+  for (const directive of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
+    assert.ok(policy.includes(directive), `missing CSP directive: ${directive}`);
+  }
+  assert.equal(response.headers.get("x-powered-by"), null);
+  if (privatePage) {
+    assert.match(response.headers.get("cache-control") ?? "", /\bno-store\b/);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+  }
+}
+
 async function expectPage(base, path, markers) {
   const response = await fetch(base + path, { redirect: "manual", headers: { "User-Agent": "Googlebot" } });
   assert.equal(response.status, 200, path);
+  expectSecurityHeaders(response, path === "/admin" || path.startsWith("/admin/") || path === "/reset-password");
   const html = await response.text();
   for (const marker of markers) assert.ok(html.includes(marker), `${path} missing ${marker}`);
   return html;
@@ -191,8 +208,9 @@ try {
     assert.ok(![301, 302, 307, 308].includes(response.status), path);
   }
   const before = redirectPaths.length;
-  await expectPage(base, "/admin/login", ["noindex"]);
-  await expectPage(base, "/reset-password", ["noindex"]);
+  for (const path of ["/admin/login", "/admin/dashboard", "/admin/forgot-password", "/admin/reset-password", "/reset-password"]) {
+    await expectPage(base, path, ["noindex"]);
+  }
   assert.equal(redirectPaths.length, before, "admin and recovery routes bypass CMS redirects");
   empty = true;
   const emptyServices = await expectPage(base, "/services", ["Service information is currently"]);

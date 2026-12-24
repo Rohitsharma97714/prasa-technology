@@ -24,6 +24,7 @@ export const bodyParserErrorMiddleware: ErrorRequestHandler = (
 
   const requestId = (request as RequestWithId).requestId ?? randomUUID();
   response.setHeader('X-Request-Id', requestId);
+  response.setHeader('Cache-Control', 'no-store');
   response.status(status).json({
     success: false,
     error: {

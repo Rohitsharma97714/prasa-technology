@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   ...(process.env.PRASA_PUBLIC_SMOKE_BUILD === "true" ? { distDir: ".next-public-smoke" } : {}),
 
   devIndicators: false,
@@ -19,6 +20,15 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    // Baseline browser protections. A script-src nonce policy requires
+    // separate rendering and browser compatibility testing before launch.
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+    ];
     const privateHeaders = [
       { key: "Cache-Control", value: "no-store" },
       { key: "Referrer-Policy", value: "no-referrer" },
@@ -26,6 +36,7 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
     ];
     return [
+      { source: "/:path*", headers: securityHeaders },
       { source: "/admin/:path*", headers: privateHeaders },
       { source: "/reset-password", headers: privateHeaders },
     ];

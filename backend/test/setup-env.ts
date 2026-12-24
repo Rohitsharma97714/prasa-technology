@@ -1,4 +1,9 @@
+// Mocked HTTP tests must never inherit live enquiry or email delivery flags.
 process.env.NODE_ENV = 'test';
+process.env.ENQUIRIES_ENABLED = 'false';
+process.env.ENQUIRY_NOTIFICATION_DELIVERY_ENABLED = 'false';
+process.env.PASSWORD_RESET_DELIVERY_ENABLED = 'false';
+process.env.STORAGE_PROVIDER = 'local';
 process.env.PORT = '4000';
 process.env.DATABASE_URL =
   'postgresql://test:test@localhost:5432/prasa_test';

@@ -846,3 +846,50 @@ invalidate obsolete reset jobs and record an audit event in one transaction.
 ---
 
 End of Document
+
+## System hardening review (2026-12-24)
+
+The public and administrative Next.js pages share browser security headers:
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a restrictive
+Permissions-Policy for camera/microphone/geolocation, and a baseline CSP
+restricting framing, plugins, base URLs and form destinations. Public pages
+use `strict-origin-when-cross-origin`; administration and password recovery
+retain `no-referrer`, `no-store` and noindex headers. Next.js no longer
+advertises its framework through X-Powered-By. The baseline CSP does not
+restrict script sources; selecting a nonce-based script policy and validating
+it in real browsers remains a release task. HTTPS/HSTS must be configured and
+verified at the production edge, not forced onto localhost.
+
+Public enquiry creation and malformed/oversized JSON responses explicitly
+send `Cache-Control: no-store`. Existing session, CSRF, permission and
+private-response cache controls remain unchanged.
+
+### Dependency release gate
+
+The local developer audit reported seven vulnerable package nodes (four high,
+three moderate); the production-dependency audit reported four high nodes.
+These counts describe affected dependency nodes, not seven distinct defects.
+
+- GHSA-7589-6fvf-x4pw: Prisma config pins Effect 3.20.0. The advisory's fixed
+  version is 3.22.1; Prisma 7.10.1 does not declare that version.
+- GHSA-f763-mv98-7rv9: Prisma pins mysql2 3.24.4; the advisory's fixed version
+  is 3.25.0. The application's database adapter is PostgreSQL, not MySQL;
+  this alone does not establish that an advisory is unreachable.
+- GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249 and
+  GHSA-c859-jr93-m5j4: glob/minimatch tooling findings under Nest CLI.
+  These do not appear in the reported production-dependency audit.
+
+The audit suggestions to install Prisma 8.0.1 and Nest CLI 12.1.0 are major
+version changes. No forced update, dependency override, lockfile change,
+migration reset or exception to the production release gate is made here.
+Review compatible upstream patches or a separately tested major upgrade.
+Re-run both npm audit commands using the release lockfile. Unresolved high
+findings must be resolved or explicitly reviewed and accepted by the
+responsible security owner before production; the current development build
+is not a production approval.
+
+Production storage is still intentionally rejected by environment validation.
+Secure object storage, real SMTP provider verification, trusted proxy/rate
+limit configuration, HTTPS, database backups/restore and browser acceptance
+remain explicit deployment gates. Do not bypass configuration guards to
+launch the application.

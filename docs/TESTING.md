@@ -845,3 +845,64 @@ development data (not prasa_test or production):
 
 A passing fixture smoke test is not a substitute for real browser acceptance
 against the deployed NestJS API. Record observed results and remaining defects.
+
+## System hardening and release acceptance
+
+From the repository root, with the isolated local PostgreSQL test database
+configured as described above, run:
+
+```powershell
+npm run check:system
+npm audit
+npm audit --omit=dev
+git diff --check
+```
+
+The combined check fails immediately if lint, types, unit tests, mocked HTTP
+tests, either build, the fixture-based Next.js public smoke test, or the
+isolated PostgreSQL integration suites fail. The two dependency audits are
+separate release gates; a passing functional check does not waive them.
+The system check is not a substitute for browser or production-provider tests.
+
+Mocked HTTP suites explicitly disable enquiry submission and SMTP delivery
+and use Prisma substitutes. The enquiry and password-recovery HTTP tests no
+longer instantiate a live Prisma connection. The raw JSON parser regression
+tests verify safe 400/413 envelopes, request IDs and no-store headers.
+The real PostgreSQL enquiry test additionally checks the successful response's
+no-store header. The Next.js fixture smoke test verifies browser security
+headers and private admin/recovery cache and indexing restrictions, including
+the admin dashboard URL. It does not execute real browser JavaScript.
+
+### Controlled local browser acceptance (no real mail)
+
+Use only the local development installation with an authorized test admin.
+Do not use production, the isolated automated test database, real customer
+information, or real customer email addresses. Record the before/after
+configuration and stop both development servers before changing flags.
+Keep `PASSWORD_RESET_DELIVERY_ENABLED=false` and
+`ENQUIRY_NOTIFICATION_DELIVERY_ENABLED=false` in backend environment settings.
+Set `ENQUIRIES_ENABLED=true` in the effective backend environment and
+`NEXT_PUBLIC_ENQUIRIES_ENABLED=true` in frontend/.env.local only for this
+short test. Restart both servers and verify their effective configuration.
+
+1. Publish a uniquely named temporary service. Confirm it appears in the
+   contact and quote service choices.
+2. Submit the contact and quote forms separately with synthetic names, a
+   unique subject/reference such as PRASA-QA-<timestamp>, a synthetic
+   example.invalid email, and a synthetic phone accepted by validation.
+   Verify consent is required and successful submission is acknowledged.
+3. In the admin enquiry list verify both entries, their source, service and
+   status; verify status update and internal note. Do not create live email
+   jobs. An Editor must not access the administrative enquiry screens/API.
+4. Log out and verify direct administrative API access is denied. Sign in
+   again and verify navigation matches the user's returned permissions.
+   Inspect response headers in browser DevTools. Check keyboard navigation,
+   responsive layouts and console errors.
+5. Disable both enquiry submission flags again, restart both servers and
+   confirm submission is disabled. Remove only the exact temporary fixtures
+   (enquiries before the referenced service), using an authorized account.
+   Leave all existing content, users, volumes and settings intact.
+
+Record results, failures and unresolved warnings. The last PostgreSQL
+integration run must identify `prasa_test`; never run migrations or test
+cleanup against `prasa_db`. Test-owned synthetic data is not company content.

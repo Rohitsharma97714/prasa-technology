@@ -1,6 +1,9 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import express from 'express';
+
+import { bodyParserErrorMiddleware } from '../src/common/middleware/body-parser-error.middleware';
 
 import { AppModule } from '../src/app.module';
 import { requestIdMiddleware } from '../src/common/middleware/request-id.middleware';
@@ -22,9 +25,11 @@ describe('Application foundation (e2e)', () => {
       .useValue(prismaMock)
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication({ bodyParser: false });
     app.setGlobalPrefix('api/v1');
     app.use(requestIdMiddleware);
+    app.use(express.json({ limit: '1mb' }));
+    app.use(bodyParserErrorMiddleware);
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -79,6 +84,22 @@ describe('Application foundation (e2e)', () => {
     expect(response.body.error.code).toBe('SERVICE_UNAVAILABLE');
     expect(JSON.stringify(response.body)).not.toContain('private details');
     expect(response.body.requestId).toBe(response.headers['x-request-id']);
+  });
+
+  it.each([
+    [400, '{"privateValue":', 'VALIDATION_ERROR'],
+    [413, JSON.stringify({ privateValue: 'x'.repeat(1024 * 1024) }), 'REQUEST_TOO_LARGE'],
+  ])('returns a safe non-cacheable %i parser error', async (status, body, code) => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/enquiries')
+      .set('Content-Type', 'application/json')
+      .send(body)
+      .expect(status)
+      .expect('Cache-Control', 'no-store');
+
+    expect(response.body).toMatchObject({ success: false, error: { code } });
+    expect(response.body.requestId).toBe(response.headers['x-request-id']);
+    expect(JSON.stringify(response.body)).not.toContain('privateValue');
   });
 
   it('uses the standardized exception format for unknown routes', async () => {

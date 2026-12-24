@@ -42,6 +42,7 @@ export class PublicEnquiriesController {
   @Post()
   @Public()
   @HttpCode(HttpStatus.CREATED)
+  @Header('Cache-Control', 'no-store')
   @Throttle({ default: { limit: 5, ttl: 10 * 60_000 } })
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
   @ApiHeader({ name: 'Origin', required: true })

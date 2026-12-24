@@ -142,7 +142,8 @@ describe('Real PostgreSQL enquiry and recovery integration', () => {
         privacyConsent: true,
         source: 'CONTACT_FORM',
       })
-      .expect(201);
+      .expect(201)
+      .expect('Cache-Control', 'no-store');
 
     const id = response.body.data.id as string;
     enquiryIds.push(id);

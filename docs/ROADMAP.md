@@ -990,6 +990,15 @@ directly or create example business records. Production content approval, real
 browser acceptance, SMTP/storage verification, dependency remediation and
 deployment remain subsequent work.
 
+### System testing and hardening phase
+
+The combined system check brings existing workspace checks, fixture-based
+public HTTP smoke tests and isolated PostgreSQL integration tests into one
+command. Mocked HTTP tests use isolated Prisma providers and explicitly
+disable live delivery. Baseline frontend browser headers and API no-store
+regressions are covered. Manual browser acceptance, dependency remediation
+and production-provider deployment checks remain required before release.
+
 ## 22. References
 
 - Original SRS v2.0
