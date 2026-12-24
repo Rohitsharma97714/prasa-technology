@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { LoadingContent } from "@/components/shared/LoadingContent";
 
 import { HeroSection } from "@/components/public/home/HeroSection";
 import { CompanyIntro } from "@/components/public/home/CompanyIntro";
@@ -12,12 +14,23 @@ import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { siteConfig } from "@/config/site";
 import { createPageMetadata } from "@/lib/seo";
+import { getPublicSettings } from "@/services/content.service";
 
-export const metadata = createPageMetadata({
-  title: "Technology & Digital Solutions",
-  description: siteConfig.description,
-  path: "/",
-});
+export async function generateMetadata() {
+  const settings = await getPublicSettings();
+  const metadata = createPageMetadata({
+    title: settings.defaultSeoTitle,
+    description: siteConfig.description,
+    path: "/",
+    siteName: settings.websiteTitle,
+  });
+  return {
+    ...metadata,
+    title: { absolute: settings.defaultSeoTitle },
+    openGraph: { ...metadata.openGraph, title: settings.defaultSeoTitle },
+    twitter: { ...metadata.twitter, title: settings.defaultSeoTitle },
+  };
+}
 
 export default function HomePage() {
   return (
@@ -26,17 +39,17 @@ export default function HomePage() {
 
       <CompanyIntro />
 
-      <ServicesSection />
+      <Suspense fallback={<LoadingContent />}><ServicesSection /></Suspense>
 
       <WhyChooseSection />
 
       <WorkingProcess />
 
-      <FeaturedProjects />
+      <Suspense fallback={<LoadingContent />}><FeaturedProjects /></Suspense>
 
       <TechnologyStack />
 
-      <TestimonialsSection />
+      <Suspense fallback={<LoadingContent />}><TestimonialsSection /></Suspense>
 
       <FAQSection />
 

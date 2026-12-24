@@ -27,10 +27,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_API_BASE_URL ??
-    "/api/v1"
-  ).replace(/\/+$/, "");
+  const baseUrl = "/api/v1";
 
   if (!path.startsWith("/") || path.startsWith("//")) {
     throw new ApiError("Invalid API path.", 0);
@@ -63,6 +60,7 @@ export async function apiRequest<T>(
         headers,
         credentials: "same-origin",
         cache: "no-store",
+        redirect: "error",
         signal: controller.signal,
       }
     );

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { seoConfig } from "@/config/seo";
 
-interface PageMetadataOptions {
+export interface PageMetadataOptions {
   title: string;
   description: string;
   path: string;
   index?: boolean;
   type?: "website" | "article";
+  canonicalUrl?: string;
+  siteName?: string;
+  imageUrl?: string;
 }
 
 export function createPageMetadata({
@@ -15,11 +18,11 @@ export function createPageMetadata({
   path,
   index = true,
   type = "website",
+  canonicalUrl,
+  siteName = seoConfig.siteName,
+  imageUrl,
 }: PageMetadataOptions): Metadata {
-  const canonical = new URL(
-    path,
-    seoConfig.siteUrl
-  ).toString();
+  const canonical = canonicalUrl ?? new URL(path, seoConfig.siteUrl).toString();
 
   const allowIndex =
     seoConfig.indexingEnabled && index;
@@ -38,17 +41,19 @@ export function createPageMetadata({
     },
 
     openGraph: {
-      title: `${title} | ${seoConfig.siteName}`,
+      title: `${title} | ${siteName}`,
       description,
       url: canonical,
-      siteName: seoConfig.siteName,
+      siteName,
       locale: seoConfig.locale,
       type,
+      ...(imageUrl ? { images: [{ url: new URL(imageUrl, seoConfig.siteUrl).href }] } : {}),
     },
 
     twitter: {
-      card: "summary",
-      title: `${title} | ${seoConfig.siteName}`,
+      card: imageUrl ? "summary_large_image" : "summary",
+      ...(imageUrl ? { images: [new URL(imageUrl, seoConfig.siteUrl).href] } : {}),
+      title: `${title} | ${siteName}`,
       description,
     },
   };

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import {
-  serviceNavigation,
+  type ServiceNavigationItem,
   isNavigationActive,
 } from "@/config/navigation";
 
@@ -28,10 +28,12 @@ import { cn } from "@/lib/utils";
 
 interface ServicesDropdownProps {
   pathname: string;
+  services: ServiceNavigationItem[];
 }
 
 export function ServicesDropdown({
   pathname,
+  services,
 }: ServicesDropdownProps) {
   const [openPath, setOpenPath] =
     useState<string | null>(null);
@@ -150,7 +152,7 @@ export function ServicesDropdown({
       <div
         id={dropdownId}
         hidden={!isOpen}
-        className="absolute left-1/2 top-full z-50 mt-3 w-[560px] -translate-x-1/2 rounded-xl border border-border bg-white p-5 shadow-elevated"
+        className="absolute left-1/2 top-full z-50 mt-3 max-h-[calc(100dvh-100px)] w-[560px] overflow-y-auto -translate-x-1/2 rounded-xl border border-border bg-white p-5 shadow-elevated"
       >
         <div className="mb-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">
@@ -164,7 +166,7 @@ export function ServicesDropdown({
 
         {/* Service Links */}
         <ul className="grid grid-cols-2 gap-2">
-          {serviceNavigation.map((service) => {
+          {services.map((service) => {
             const Icon = serviceIcons[service.iconKey];
 
             const active = isNavigationActive(

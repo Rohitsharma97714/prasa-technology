@@ -8,15 +8,19 @@ import { ProjectExplorer } from "@/components/public/projects/ProjectExplorer";
 import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { getProjects } from "@/services/content.service";
-import { createPageMetadata } from "@/lib/seo";
+import { createCmsMetadata } from "@/lib/cms-seo";
 
-export const metadata = createPageMetadata({
+export async function generateMetadata() {
+  const records = await getProjects();
+  return createCmsMetadata({
   title: "Our Work",
   description:
     "Explore PRASA Technology projects, digital solutions and business case studies.",
   path: "/projects",
-  index: false,
-});
+  index: records.length > 0,
+
+  });
+}
 
 export default async function ProjectsPage() {
   const projects = await getProjects();
@@ -38,7 +42,7 @@ export default async function ProjectsPage() {
             description="Discover our approved work across technology and digital service categories."
           />
 
-          <ProjectExplorer projects={projects} />
+          <ProjectExplorer projects={projects.map(({ id, slug, title, shortDescription, category, technologies, image }) => ({ id, slug, title, shortDescription, category, technologies, image }))} />
         </Container>
       </Section>
 

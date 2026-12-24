@@ -20,7 +20,7 @@ import {
 
 import {
   mainNavigation,
-  serviceNavigation,
+  type ServiceNavigationItem,
   isNavigationActive,
 } from "@/config/navigation";
 
@@ -30,10 +30,12 @@ import { cn } from "@/lib/utils";
 
 interface MobileNavigationProps {
   className?: string;
+  services: ServiceNavigationItem[];
 }
 
 export function MobileNavigation({
   className,
+  services,
 }: MobileNavigationProps) {
   const pathname = usePathname();
 
@@ -42,6 +44,7 @@ export function MobileNavigation({
       key={pathname}
       pathname={pathname}
       className={className}
+      services={services}
     />
   );
 }
@@ -49,11 +52,13 @@ export function MobileNavigation({
 interface MobileNavigationContentProps {
   pathname: string;
   className?: string;
+  services: ServiceNavigationItem[];
 }
 
 function MobileNavigationContent({
   pathname,
   className,
+  services,
 }: MobileNavigationContentProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -201,7 +206,7 @@ function MobileNavigationContent({
                 item.href
               );
 
-              if (item.href === "/services") {
+              if (item.href === "/services" && services.length > 0) {
                 return (
                   <li key={item.href}>
                     <button
@@ -259,7 +264,7 @@ function MobileNavigationContent({
                       </Link>
 
                       <ul className="space-y-1">
-                        {serviceNavigation.map(
+                        {services.map(
                           (service) => {
                             const serviceActive =
                               isNavigationActive(

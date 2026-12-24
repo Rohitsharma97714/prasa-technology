@@ -796,6 +796,58 @@ identified and handled according to policy.
   procedure if no administrator exists. Never add real credentials to Git.
   The UI does not create default users or sample company content.
 
+### Public frontend API configuration
+
+Next.js server components read only NestJS public endpoints using the
+server-only `BACKEND_API_ORIGIN`. During development the default is
+`http://localhost:4000`. For local production-mode verification, set the
+following in the ignored `frontend/.env.local` (retain existing settings):
+
+```dotenv
+BACKEND_API_ORIGIN=http://localhost:4000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_ENQUIRIES_ENABLED=false
+SITE_INDEXING_ENABLED=false
+```
+
+Keep the backend's `FRONTEND_URL=http://localhost:3000` and
+`ENQUIRIES_ENABLED=false` until a controlled local submission test. Never put
+private credentials in NEXT_PUBLIC variables. Restart processes after changing
+server configuration and rebuild after changing NEXT_PUBLIC flags. Browser
+requests (including media and enquiries) use fixed same-origin `/api/v1`.
+Both frontend and backend enquiry flags must be true to accept submissions.
+Delivery flags remain independently disabled for test submissions.
+
+In production set BACKEND_API_ORIGIN to the trusted internal HTTP(S) NestJS
+origin reachable by Next.js at runtime, and set NEXT_PUBLIC_SITE_URL to the
+real browser-visible HTTPS canonical origin before building. Route the public
+and admin API paths to NestJS on that same browser-visible origin. Do not expose
+a private backend origin in client configuration. The redirect proxy constructs
+absolute destinations from NEXT_PUBLIC_SITE_URL, never incoming Host headers.
+Exclude the admin/recovery routes, API paths, Next internals and dotted asset
+paths from CMS redirects. Source query strings are not forwarded or preserved;
+redirect responses are no-store. Backend failure in redirect lookup falls
+through to regular routing.
+
+All dynamic content is fetched with no-store and request-local memoization.
+A new document request or browser refresh reflects publication; an existing
+client-side layout may be reused until navigation/refresh. Builds do not need a
+running API. Optional homepage/chrome sections omit unavailable data; primary
+list/detail routes retain error states. At present the public list explorers
+collect at most ten 100-record API pages per collection, failing visibly above
+that bound instead of silently truncating. Menu/featured/homepage previews are
+intentionally shorter. Plan server-side search/pagination and a carefully
+invalidated cache for larger catalogs. The public proxy makes an additional
+bounded lookup per eligible navigation; SSR requests share the backend's
+server IP. Load-test and tune rate limits/proxy trust for the deployed topology
+before production (do not trust arbitrary client-supplied forwarding headers).
+
+Keep indexing disabled until company content and canonical domain are approved.
+When enabled, only published records and nonempty listing pages enter the
+sitemap. Blog canonical overrides are restricted to same-origin article
+paths; cross-origin or invalid values fall back to the actual article URL.
+No image optimizer cache is used for CMS media that may change visibility.
+
 ## 28. References
 
 - Original SRS v2.0, Sections 25 and 26

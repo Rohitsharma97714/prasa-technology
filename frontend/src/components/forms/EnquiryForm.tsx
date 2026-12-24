@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import Link from "next/link";
 
 import {
@@ -34,7 +34,7 @@ import type {
 interface ServiceOption {
   slug: string;
   title: string;
-  id?: string;
+  id: string;
 }
 
 interface EnquiryFormProps {
@@ -66,6 +66,7 @@ export function EnquiryForm({
   source,
 }: EnquiryFormProps) {
   const isQuote = source === "QUOTE_FORM";
+  const busy = useRef(false);
 
   const [data, setData] = useState<EnquiryFormData>(
     initialFormData
@@ -104,7 +105,7 @@ export function EnquiryForm({
   ) {
     event.preventDefault();
 
-    if (status === "loading") return;
+    if (busy.current || services.length === 0) return;
 
     const validationErrors = validateEnquiry(
       data,
@@ -160,6 +161,7 @@ export function EnquiryForm({
       return;
     }
 
+    busy.current = true;
     setStatus("loading");
     setFeedback("");
 
@@ -184,6 +186,8 @@ export function EnquiryForm({
       setFeedback(
         "We could not confirm your submission. Please try again later."
       );
+    } finally {
+      busy.current = false;
     }
   }
 
@@ -217,6 +221,12 @@ export function EnquiryForm({
         </div>
       )}
 
+      {services.length === 0 && (
+        <p role="status" className="mt-6 rounded-lg border border-border bg-light-gray p-4 text-sm text-muted">
+          Online enquiries require an available published service. Please check back later.
+        </p>
+      )}
+
       <p className="mt-6 text-xs text-muted">
         Fields marked with * are required.
       </p>
@@ -228,7 +238,7 @@ export function EnquiryForm({
         aria-busy={status === "loading"}
       >
         <fieldset
-          disabled={status === "loading"}
+          disabled={status === "loading" || services.length === 0}
           className="min-w-0 space-y-6"
         >
           <div className="grid gap-6 md:grid-cols-2">

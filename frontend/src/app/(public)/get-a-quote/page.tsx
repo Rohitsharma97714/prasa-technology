@@ -8,7 +8,8 @@ import { ContactInformation } from "@/components/public/contact/ContactInformati
 
 import { WorkingProcess } from "@/components/public/home/WorkingProcess";
 
-import { getServices } from "@/services/content.service";
+import { optionalContent } from "@/lib/public-api";
+import { getServices, getPublicSettings } from "@/services/content.service";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -19,7 +20,7 @@ export const metadata = createPageMetadata({
 });
 
 export default async function GetQuotePage() {
-  const services = await getServices();
+  const [services, settings] = await Promise.all([optionalContent(getServices(), []), getPublicSettings()]);
 
   return (
     <>
@@ -34,11 +35,11 @@ export default async function GetQuotePage() {
         <Container>
           <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr] lg:gap-12">
             <EnquiryForm
-              services={services}
+              services={services.map(({ id, slug, title }) => ({ id, slug, title }))}
               source="QUOTE_FORM"
             />
 
-            <ContactInformation isQuote />
+            <ContactInformation settings={settings} isQuote />
           </div>
         </Container>
       </Section>

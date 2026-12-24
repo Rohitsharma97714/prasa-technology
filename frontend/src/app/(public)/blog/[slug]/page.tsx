@@ -1,4 +1,6 @@
-import { createPageMetadata } from "@/lib/seo";
+import { CmsImage } from "@/components/shared/CmsImage";
+import { RichText } from "@/components/shared/RichText";
+import { createCmsMetadata } from "@/lib/cms-seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -36,12 +38,13 @@ export async function generateMetadata({
     notFound();
   }
 
-  return createPageMetadata({
-  title: post.title,
-  description: post.excerpt,
+  return createCmsMetadata({
+  title: post.seoTitle ?? post.title,
+  description: post.metaDescription ?? post.excerpt,
   path: `/blog/${post.slug}`,
+  imageUrl: post.image?.url,
   type: "article",
-  index: false,
+  canonicalUrl: post.canonicalUrl,
 });
 }
 
@@ -97,14 +100,14 @@ export default async function BlogDetailPage({
 
             {/* Article Metadata */}
             <div className="mt-5 flex flex-wrap items-center gap-5 border-b border-border pb-6 text-sm text-muted">
-              <span className="inline-flex items-center gap-2">
+              {post.authorName && <span className="inline-flex items-center gap-2">
                 <UserRound
                   size={18}
                   aria-hidden="true"
                 />
 
                 {post.authorName}
-              </span>
+              </span>}
 
               <span className="inline-flex items-center gap-2">
                 <CalendarDays
@@ -119,8 +122,9 @@ export default async function BlogDetailPage({
             </div>
 
             {/* Article Content */}
-            <div className="mt-8 whitespace-pre-line text-base leading-relaxed text-foreground">
-              {post.content}
+            {post.image && <div className="mt-8 aspect-video overflow-hidden rounded-xl"><CmsImage image={post.image} /></div>}
+            <div className="mt-8 text-base leading-relaxed text-foreground">
+              <RichText html={post.content} />
             </div>
 
             {/* Article Tags */}

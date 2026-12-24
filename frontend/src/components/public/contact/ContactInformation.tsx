@@ -10,16 +10,18 @@ import {
 
 import { LinkButton } from "@/components/ui/LinkButton";
 
-import { siteConfig } from "@/config/site";
+import type { PublicSettings } from "@/types/content";
 
 interface ContactInformationProps {
   isQuote?: boolean;
+  settings: PublicSettings;
 }
 
 export function ContactInformation({
   isQuote = false,
+  settings,
 }: ContactInformationProps) {
-  const { contact } = siteConfig;
+  const { contact } = settings;
 
   const hasContactDetails = Boolean(
     contact.email ||
@@ -49,7 +51,7 @@ export function ContactInformation({
         <p className="mt-4 leading-relaxed text-blue-100">
           {isQuote
             ? "Share your business objectives, preferred technologies and project requirements."
-            : "Connect with PRASA Technology to discuss digital solutions and business requirements."}
+            : `Connect with ${settings.companyName} to discuss digital solutions and business requirements.`}
         </p>
 
         <div className="mt-8 space-y-6">

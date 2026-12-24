@@ -5,7 +5,7 @@ import { Container } from "@/components/shared/Container";
 import { Section } from "@/components/shared/Section";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
-import type { ServiceQuestion } from "@/config/service-details";
+import type { ServiceQuestion } from "@/types/content";
 
 interface ServiceFAQProps {
   faqs: ServiceQuestion[];

@@ -153,3 +153,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Published CMS rich text; no editor-supplied styles or arbitrary markup. */
+.cms-rich-text {
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+.cms-rich-text > * + * { margin-top: 1rem; }
+.cms-rich-text h2 { font-size: 1.5rem; font-weight: 600; }
+.cms-rich-text h3, .cms-rich-text h4 { font-size: 1.125rem; font-weight: 600; }
+.cms-rich-text ul, .cms-rich-text ol { padding-inline-start: 1.5rem; }
+.cms-rich-text ul { list-style: disc; }
+.cms-rich-text ol { list-style: decimal; }
+.cms-rich-text a { color: var(--color-primary); text-decoration: underline; }
+.cms-rich-text blockquote { border-inline-start: 3px solid var(--color-accent); padding-inline-start: 1rem; }
+.cms-rich-text pre { overflow-x: auto; white-space: pre; background: var(--color-light-gray); padding: 1rem; border-radius: .5rem; }
+.cms-rich-text table { display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; }
+.cms-rich-text th, .cms-rich-text td { padding: .5rem; border: 1px solid var(--color-border); }

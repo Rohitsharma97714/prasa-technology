@@ -10,7 +10,12 @@ import {
 
 import { ProcessStep } from "./ProcessStep";
 
-export function WorkingProcess() {
+import type { ServiceFeature } from "@/types/content";
+import type { ProcessIconKey } from "@/config/home";
+const icons: ProcessIconKey[] = ["analyze", "plan", "develop", "test", "deploy", "support"];
+
+export function WorkingProcess({ steps }: { steps?: ServiceFeature[] } = {}) {
+  const items = steps ? steps.map((step, index) => ({ ...step, step: index + 1, iconKey: icons[index % icons.length] })) : processSteps;
   return (
     <Section
       id="working-process"
@@ -31,7 +36,7 @@ export function WorkingProcess() {
           role="list"
           className="grid list-none grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
         >
-          {processSteps.map((item) => (
+          {items.map((item) => (
             <ProcessStep
               key={item.step}
               item={item}

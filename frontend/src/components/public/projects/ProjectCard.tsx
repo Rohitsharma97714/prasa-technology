@@ -1,3 +1,4 @@
+import { CmsImage } from "@/components/shared/CmsImage";
 
 import {
   ArrowRight,
@@ -7,10 +8,10 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/LinkButton";
 
-import type { Project } from "@/types/content";
+import type { ProjectSummary } from "@/types/content";
 
 interface ProjectCardProps {
-  project: Project;
+  project: ProjectSummary;
 }
 
 export function ProjectCard({
@@ -20,6 +21,9 @@ export function ProjectCard({
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white shadow-card transition-shadow duration-300 hover:shadow-elevated motion-reduce:transition-none">
 
       {/* Temporary Project Visual */}
+      {project.image ? (
+        <div className="aspect-video overflow-hidden"><CmsImage image={project.image} /></div>
+      ) : (
       <div
         aria-hidden="true"
         className="relative flex aspect-video items-center justify-center overflow-hidden bg-light-blue"
@@ -35,6 +39,7 @@ export function ProjectCard({
           />
         </div>
       </div>
+      )}
 
       {/* Project Information */}
       <div className="flex flex-1 flex-col p-6">

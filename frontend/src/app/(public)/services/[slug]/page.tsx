@@ -1,4 +1,4 @@
-import { createPageMetadata } from "@/lib/seo";
+import { createCmsMetadata } from "@/lib/cms-seo";
 import type { Metadata } from "next";
 
 import { notFound } from "next/navigation";
@@ -23,7 +23,9 @@ import { WorkingProcess } from "@/components/public/home/WorkingProcess";
 import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { serviceIcons } from "@/config/service-icons";
-import { getServiceDetails } from "@/config/service-details";
+import { CmsImage } from "@/components/shared/CmsImage";
+import { RichText } from "@/components/shared/RichText";
+import { optionalContent } from "@/lib/public-api";
 import { siteConfig } from "@/config/site";
 
 import {
@@ -37,14 +39,6 @@ interface ServicePageProps {
   }>;
 }
 
-export async function generateStaticParams() {
-  const services = await getServices();
-
-  return services.map((service) => ({
-    slug: service.slug,
-  }));
-}
-
 export async function generateMetadata({
   params,
 }: ServicePageProps): Promise<Metadata> {
@@ -56,10 +50,11 @@ export async function generateMetadata({
     notFound();
   }
 
-  return createPageMetadata({
-  title: service.title,
-  description: service.shortDescription,
+  return createCmsMetadata({
+  title: service.seoTitle ?? service.title,
+  description: service.metaDescription ?? service.shortDescription,
   path: `/services/${service.slug}`,
+  imageUrl: service.image?.url,
 });
 }
 
@@ -74,11 +69,9 @@ export default async function ServiceDetailPage({
     notFound();
   }
 
-  const details = getServiceDetails(slug);
-
   const Icon = serviceIcons[service.iconKey];
 
-  const otherServices = (await getServices()).filter(
+  const otherServices = (await optionalContent(getServices(), [])).filter(
     (item) => item.slug !== slug
   );
 
@@ -116,16 +109,7 @@ export default async function ServiceDetailPage({
                 className="mb-6 md:mb-6"
               />
 
-              <p className="text-lg leading-relaxed text-muted">
-                {details?.overview ?? service.description}
-              </p>
-
-              <p className="mt-5 leading-relaxed text-muted">
-                Every project begins with understanding
-                your business objectives and identifying
-                suitable solutions according to your
-                requirements, budget and timeline.
-              </p>
+              <RichText html={service.description} />
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <LinkButton
@@ -148,6 +132,9 @@ export default async function ServiceDetailPage({
             </div>
 
             {/* Decorative Service Illustration */}
+            {service.image ? (
+              <div className="aspect-video overflow-hidden rounded-2xl"><CmsImage image={service.image} /></div>
+            ) : (
             <div
               aria-hidden="true"
               className="relative isolate flex min-h-72 items-center justify-center overflow-hidden rounded-2xl border border-border bg-light-blue p-10 sm:min-h-96"
@@ -169,37 +156,19 @@ export default async function ServiceDetailPage({
                 <span className="absolute -right-2 -top-2 size-5 rounded-full border-4 border-white bg-accent" />
               </div>
             </div>
+            )}
           </div>
         </Container>
       </Section>
 
-      {details && (
-        <>
-          <ServiceFeatures
-            features={details.features}
-          />
-
-          <ServiceBenefits
-            benefits={details.benefits}
-          />
-
-          <ServiceTechnologies
-            technologies={details.technologies}
-          />
-        </>
-      )}
-
-      <WorkingProcess />
-
-      {details && (
-        <ServiceFAQ
-          faqs={details.faqs}
-          serviceName={service.title}
-        />
-      )}
+      {service.features.length > 0 && <ServiceFeatures features={service.features} />}
+      {service.benefits.length > 0 && <ServiceBenefits benefits={service.benefits} />}
+      {service.technologies.length > 0 && <ServiceTechnologies technologies={service.technologies} />}
+      {service.processSteps.length > 0 && <WorkingProcess steps={service.processSteps} />}
+      {service.faqs.length > 0 && <ServiceFAQ faqs={service.faqs} serviceName={service.title} />}
 
       {/* Related Services */}
-      <Section
+      {otherServices.length > 0 && <Section
         background="white"
         spacing="md"
         aria-labelledby="related-services-heading"
@@ -227,7 +196,7 @@ export default async function ServiceDetailPage({
             ))}
           </div>
         </Container>
-      </Section>
+      </Section>}
 
       <ContactCTA />
     </>

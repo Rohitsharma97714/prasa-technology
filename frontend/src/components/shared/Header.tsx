@@ -1,6 +1,8 @@
 
 import { ArrowRight } from "lucide-react";
 
+import type { PublicSettings } from "@/types/content";
+import type { ServiceNavigationItem } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 
 import { Container } from "./Container";
@@ -11,7 +13,7 @@ import { MobileNavigation } from "./navigation/MobileNavigation";
 
 import { LinkButton } from "@/components/ui/LinkButton";
 
-export function Header() {
+export function Header({ settings, services = [] }: { settings?: PublicSettings; services?: ServiceNavigationItem[] } = {}) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white shadow-sm">
       <Container>
@@ -19,11 +21,13 @@ export function Header() {
           {/* Company Logo */}
           <Logo
             size="md"
+            name={settings?.companyName}
+            imageUrl={settings?.logoUrl}
             className="shrink-0"
           />
 
           {/* Desktop Navigation */}
-          <DesktopNavigation />
+          <DesktopNavigation services={services} />
 
           {/* Desktop Quote Button */}
           <LinkButton
@@ -36,7 +40,7 @@ export function Header() {
           </LinkButton>
 
           {/* Mobile Navigation */}
-          <MobileNavigation />
+          <MobileNavigation services={services} />
         </div>
       </Container>
     </header>

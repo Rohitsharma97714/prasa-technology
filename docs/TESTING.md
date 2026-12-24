@@ -799,3 +799,49 @@ before production.
 ---
 
 End of Document
+
+
+### Public frontend API integration verification
+
+Run `npm run test:public --workspace=frontend` with development servers
+stopped. This isolated smoke runner builds Next.js with generated fixture
+content on temporary loopback ports, starts the built application, checks real
+HTTP responses and stops the temporary processes. The separate ignored
+`.next-public-smoke` output is cleaned up; the runner restores Next-generated
+TypeScript configuration changes. It never touches either PostgreSQL database,
+actual SMTP, or administrator credentials. The ordinary `npm run check` does
+not include this additional smoke build.
+
+Coverage: request-time loading without backend calls during build, second-page
+service discovery, published service/project/blog details, rich-text
+sanitization, featured project/testimonial/media display, settings allowlist,
+contact/quote service choices, dynamic sitemap, ordinary and temporary
+redirects, unsafe destinations, admin/recovery exclusion, unpublished details,
+empty records, outage handling and same-origin CSRF/enquiry proxy contract.
+
+The fixture does not authenticate against the real API and does not execute
+browser form JavaScript. After running `npm run check` and the existing isolated
+PostgreSQL integration command, perform these acceptance checks using local
+development data (not prasa_test or production):
+
+- Sign in through /admin/login with the authorized local administrator.
+- Create uniquely named test services/projects/articles, verify drafts never
+  appear in public navigation, content pages, or sitemap. Publish one of each;
+  refresh the public website and verify actual data and public images.
+- Confirm featured projects and approved visible testimonials on the homepage,
+  category/topic filters, and published service choices in both forms.
+- Test a public logo/contact/social setting and restore the prior value.
+- For a controlled enquiry test only, enable both frontend and backend enquiry
+  flags and restart. Keep email delivery disabled. Use synthetic contact data,
+  submit through both forms and verify records in the admin enquiry list.
+  Disable flags again and remove only the test-owned records afterwards.
+- Verify media visibility restrictions, archive/unpublish the exact fixtures
+  and confirm their detail URLs return not found. Check safe 301/302 redirect
+  rules and removal. Remove only the temporary rules and own test content.
+- With API stopped briefly, verify public layout remains usable and content
+  routes show an error rather than invented records. Restart API afterwards.
+- Check responsive navigation, keyboard access, browser console, accessibility,
+  caching headers, Lighthouse performance and SEO with approved launch settings.
+
+A passing fixture smoke test is not a substitute for real browser acceptance
+against the deployed NestJS API. Record observed results and remaining defects.
