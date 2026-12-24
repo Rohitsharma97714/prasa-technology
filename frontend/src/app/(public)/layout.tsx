@@ -1,4 +1,7 @@
 
+import { getServices, getPublicSettings } from "@/services/content.service";
+import { optionalContent } from "@/lib/public-api";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { Header } from "@/components/shared/Header";
@@ -6,13 +9,20 @@ import { Footer } from "@/components/shared/Footer";
 import { CookieConsent } from "@/components/shared/CookieConsent";
 import { OrganizationSchema } from "@/components/shared/OrganizationSchema";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+  return { title: { default: settings.defaultSeoTitle, template: `%s | ${settings.websiteTitle}` }, applicationName: settings.companyName };
+}
+
 interface PublicLayoutProps {
   children: ReactNode;
 }
 
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: PublicLayoutProps) {
+  const [records, settings] = await Promise.all([optionalContent(getServices(), []), getPublicSettings()]);
+  const services = records.slice(0, 12).map(service => ({ label: service.title, href: `/services/${service.slug}`, description: service.shortDescription, iconKey: service.iconKey }));
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -22,7 +32,7 @@ export default function PublicLayout({
         Skip to main content
       </a>
 
-      <Header />
+      <Header services={services} settings={settings} />
 
       <main
         id="main-content"
@@ -32,11 +42,11 @@ export default function PublicLayout({
         {children}
       </main>
 
-      <Footer />
+      <Footer services={services} settings={settings} />
 
       <CookieConsent />
 
-      <OrganizationSchema />
+      <OrganizationSchema settings={settings} />
     </div>
   );
 }

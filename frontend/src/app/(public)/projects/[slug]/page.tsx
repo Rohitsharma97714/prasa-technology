@@ -1,4 +1,6 @@
-import { createPageMetadata } from "@/lib/seo";
+import { CmsImage } from "@/components/shared/CmsImage";
+import { RichText } from "@/components/shared/RichText";
+import { createCmsMetadata } from "@/lib/cms-seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FolderOpen } from "lucide-react";
@@ -26,11 +28,11 @@ export async function generateMetadata({
 
   if (!project) notFound();
 
-  return createPageMetadata({
-  title: project.title,
-  description: project.shortDescription,
+  return createCmsMetadata({
+  title: project.seoTitle ?? project.title,
+  description: project.metaDescription ?? project.shortDescription,
   path: `/projects/${project.slug}`,
-  index: false,
+  imageUrl: project.image?.url,
 });
 }
 
@@ -58,12 +60,16 @@ export default async function ProjectDetailPage({
         <Container>
           <div className="grid items-start gap-10 lg:grid-cols-[1fr_320px]">
             <article>
+              {project.image ? (
+                <div className="mb-10 aspect-video overflow-hidden rounded-xl"><CmsImage image={project.image} /></div>
+              ) : (
               <div
                 aria-hidden="true"
                 className="mb-10 flex aspect-video items-center justify-center rounded-xl border border-border bg-light-blue text-primary"
               >
                 <FolderOpen size={80} strokeWidth={1.3} />
               </div>
+              )}
 
               <SectionHeading
                 eyebrow="Case Study"
@@ -71,9 +77,30 @@ export default async function ProjectDetailPage({
                 align="left"
               />
 
-              <p className="whitespace-pre-line leading-relaxed text-muted">
-                {project.description}
-              </p>
+              <RichText html={project.description} />
+              {[
+                ["Business Challenge", project.businessChallenge],
+                ["Solution", project.solution],
+                ["Results", project.results],
+              ].map(([heading, content]) => content && (
+                <section key={heading} className="mt-8">
+                  <h2 className="mb-3 text-xl font-semibold">{heading}</h2>
+                  <p className="whitespace-pre-line leading-relaxed text-muted">{content}</p>
+                </section>
+              ))}
+              {project.gallery.length > 0 && (
+                <section className="mt-10">
+                  <h2 className="mb-4 text-xl font-semibold">Project Gallery</h2>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {project.gallery.map(image => (
+                      <figure key={image.id}>
+                        <div className="aspect-video overflow-hidden rounded-lg border border-border"><CmsImage image={image} /></div>
+                        {image.caption && <figcaption className="mt-2 text-sm text-muted">{image.caption}</figcaption>}
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+              )}
             </article>
 
             <aside className="rounded-xl border border-border bg-light-gray p-6">
@@ -91,7 +118,10 @@ export default async function ProjectDetailPage({
                 </Badge>
               </div>
 
-              <div className="mt-6">
+              {project.clientName && <p className="mt-6 text-sm"><strong>Client:</strong> {project.clientName}</p>}
+              {project.projectUrl && <a className="mt-4 inline-block text-sm font-medium text-primary underline" href={project.projectUrl} target="_blank" rel="noopener noreferrer">Visit project website (opens in a new tab)</a>}
+
+              {project.technologies.length > 0 && <div className="mt-6">
                 <h3 className="mb-3 text-base font-semibold">
                   Technologies
                 </h3>
@@ -103,7 +133,7 @@ export default async function ProjectDetailPage({
                     </Badge>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               <LinkButton
                 href="/projects"

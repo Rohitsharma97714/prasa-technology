@@ -5,14 +5,15 @@ import { useState } from "react";
 import { Search, FolderOpen } from "lucide-react";
 import Link from "next/link";
 
+import { CmsImage } from "@/components/shared/CmsImage";
 import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Badge } from "@/components/ui/Badge";
 
-import type { Project } from "@/types/content";
+import type { ProjectSummary } from "@/types/content";
 
 interface ProjectExplorerProps {
-  projects: Project[];
+  projects: ProjectSummary[];
 }
 
 export function ProjectExplorer({
@@ -136,12 +137,16 @@ export function ProjectExplorer({
               key={project.slug}
               className="flex flex-col overflow-hidden rounded-xl border border-border bg-white shadow-card"
             >
+              {project.image ? (
+                <div className="aspect-video overflow-hidden"><CmsImage image={project.image} /></div>
+              ) : (
               <div
                 aria-hidden="true"
                 className="flex aspect-video items-center justify-center bg-light-blue text-primary"
               >
                 <FolderOpen size={56} strokeWidth={1.4} />
               </div>
+              )}
 
               <div className="flex flex-1 flex-col p-6">
                 <Badge

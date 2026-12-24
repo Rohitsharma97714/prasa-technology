@@ -1,5 +1,5 @@
 
-import { apiRequest } from "@/lib/api";
+import { apiRequest, ApiError } from "@/lib/api";
 
 import type {
   EnquiryFormData,
@@ -42,7 +42,12 @@ export async function submitEnquiry(
     source,
   };
 
+  const csrf = await apiRequest<{ token: string }>("/auth/csrf-token");
+  if (!csrf || typeof csrf.token !== "string" || !csrf.token) {
+    throw new ApiError("Unable to prepare your enquiry. Please try again.", 503);
+  }
   return apiRequest<EnquiryResponse>("/enquiries", {
+    headers: { "X-CSRF-Token": csrf.token },
     method: "POST",
     body: JSON.stringify(payload),
   });

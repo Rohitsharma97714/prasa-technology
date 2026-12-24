@@ -1,4 +1,5 @@
 
+import { CmsImage } from "@/components/shared/CmsImage";
 import { ArrowRight } from "lucide-react";
 
 import { LinkButton } from "@/components/ui/LinkButton";
@@ -27,6 +28,9 @@ export function ServiceCard({
       />
 
       {/* Service Icon */}
+      {service.image ? (
+        <div className="mb-6 aspect-video overflow-hidden rounded-xl"><CmsImage image={service.image} /></div>
+      ) : (
       <div
         aria-hidden="true"
         className="mb-6 flex size-16 items-center justify-center rounded-xl bg-light-blue text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-white motion-reduce:transition-none"
@@ -36,6 +40,7 @@ export function ServiceCard({
           strokeWidth={1.7}
         />
       </div>
+      )}
 
       {/* Service Title */}
       <h3 className="font-heading text-xl font-semibold leading-snug text-navy">

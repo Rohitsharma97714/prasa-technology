@@ -7,14 +7,18 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { ServiceCard } from "@/components/public/services/ServiceCard";
 
 import { getServices } from "@/services/content.service";
-import { createPageMetadata } from "@/lib/seo";
+import { createCmsMetadata } from "@/lib/cms-seo";
 
-export const metadata = createPageMetadata({
+export async function generateMetadata() {
+  const records = await getServices();
+  return createCmsMetadata({
   title: "Our Services",
   description:
     "Explore web development, app development, digital marketing, content writing, cyber security and IT solutions.",
   path: "/services",
-});
+  index: records.length > 0,
+  });
+}
 
 export default async function ServicesPage() {
   const services = await getServices();
@@ -43,7 +47,7 @@ export default async function ServicesPage() {
             id="services-list-heading"
             eyebrow="What We Offer"
             title="Explore Our Services"
-            description="Discover our six core technology and digital service categories."
+            description="Discover our published technology and digital services."
           />
 
           {services.length > 0 ? (

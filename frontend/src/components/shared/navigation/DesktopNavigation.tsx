@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 import {
   mainNavigation,
+  type ServiceNavigationItem,
   isNavigationActive,
 } from "@/config/navigation";
 
@@ -15,10 +16,12 @@ import { ServicesDropdown } from "./ServicesDropdown";
 
 interface DesktopNavigationProps {
   className?: string;
+  services: ServiceNavigationItem[];
 }
 
 export function DesktopNavigation({
   className,
+  services,
 }: DesktopNavigationProps) {
   const pathname = usePathname();
 
@@ -37,12 +40,13 @@ export function DesktopNavigation({
             item.href
           );
 
-          if (item.href === "/services") {
+          if (item.href === "/services" && services.length > 0) {
             return (
               <li key={item.href}>
                 <ServicesDropdown
                   key={pathname}
                   pathname={pathname}
+                  services={services}
                 />
               </li>
             );

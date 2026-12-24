@@ -6,7 +6,7 @@ import { Section } from "@/components/shared/Section";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 interface ServiceBenefitsProps {
-  benefits: string[];
+  benefits: import("@/types/content").ServiceFeature[];
 }
 
 export function ServiceBenefits({
@@ -30,7 +30,7 @@ export function ServiceBenefits({
         <ul className="grid gap-4 md:grid-cols-2 lg:gap-6">
           {benefits.map((benefit) => (
             <li
-              key={benefit}
+              key={benefit.title}
               className="flex items-center gap-4 rounded-xl border border-white/15 bg-white/5 p-5 sm:p-6"
             >
               <div
@@ -40,9 +40,10 @@ export function ServiceBenefits({
                 <CheckCircle2 size={25} />
               </div>
 
-              <span className="font-heading text-base font-medium text-white md:text-lg">
-                {benefit}
-              </span>
+              <div>
+                <h3 className="font-heading text-base font-medium text-white md:text-lg">{benefit.title}</h3>
+                <p className="mt-2 text-sm text-blue-100">{benefit.description}</p>
+              </div>
             </li>
           ))}
         </ul>

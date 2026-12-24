@@ -978,8 +978,17 @@ The Next.js administrative routes now provide cookie-session sign-in, recovery,
 permission-aware navigation, dashboard statistics, content management,
 media, enquiries, administrator/role management, settings, redirects, audit
 logs and profile management through the existing backend APIs. No mock data
-is shipped. Public website content integration, browser acceptance against
-the real API, dependency remediation and deployment remain subsequent work.
+is shipped.
+
+### Public frontend API integration phase
+
+The public Next.js routes now load published services, projects, articles and
+testimonials from NestJS at request time. Published media, website settings,
+service selection, enquiry CSRF submission, SEO metadata, sitemap and internal
+redirect resolution are integrated. The public site does not access PostgreSQL
+directly or create example business records. Production content approval, real
+browser acceptance, SMTP/storage verification, dependency remediation and
+deployment remain subsequent work.
 
 ## 22. References
 

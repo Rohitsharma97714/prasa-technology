@@ -10,10 +10,11 @@ import { ServiceCard } from "@/components/public/services/ServiceCard";
 
 import { servicesSectionContent } from "@/config/home";
 
+import { optionalContent } from "@/lib/public-api";
 import { getServices } from "@/services/content.service";
 
 export async function ServicesSection() {
-  const services = await getServices();
+  const services = (await optionalContent(getServices(), [])).slice(0, 6);
 
   if (services.length === 0) {
     return null;

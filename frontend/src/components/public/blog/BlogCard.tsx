@@ -1,3 +1,4 @@
+import { CmsImage } from "@/components/shared/CmsImage";
 
 import Link from "next/link";
 import {
@@ -10,10 +11,10 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/LinkButton";
 
-import type { BlogPost } from "@/types/content";
+import type { BlogSummary } from "@/types/content";
 
 interface BlogCardProps {
-  post: BlogPost;
+  post: BlogSummary;
 }
 
 export function BlogCard({ post }: BlogCardProps) {
@@ -30,12 +31,16 @@ export function BlogCard({ post }: BlogCardProps) {
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-white shadow-card transition-shadow hover:shadow-elevated motion-reduce:transition-none">
+      {post.image ? (
+        <div className="aspect-video overflow-hidden"><CmsImage image={post.image} /></div>
+      ) : (
       <div
         aria-hidden="true"
         className="flex aspect-video items-center justify-center bg-light-blue text-primary"
       >
         <FileText size={56} strokeWidth={1.4} />
       </div>
+      )}
 
       <div className="flex flex-1 flex-col p-6">
         <Badge
@@ -46,10 +51,10 @@ export function BlogCard({ post }: BlogCardProps) {
         </Badge>
 
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
-          <span className="flex items-center gap-2">
+          {post.authorName && <span className="flex items-center gap-2">
             <UserRound size={14} aria-hidden="true" />
             {post.authorName}
-          </span>
+          </span>}
 
           {publishedDate && (
             <span className="flex items-center gap-2">

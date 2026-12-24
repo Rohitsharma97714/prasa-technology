@@ -8,15 +8,19 @@ import { BlogExplorer } from "@/components/public/blog/BlogExplorer";
 import { ContactCTA } from "@/components/public/home/ContactCTA";
 
 import { getBlogPosts } from "@/services/content.service";
-import { createPageMetadata } from "@/lib/seo";
+import { createCmsMetadata } from "@/lib/cms-seo";
 
-export const metadata = createPageMetadata({
+export async function generateMetadata() {
+  const records = await getBlogPosts();
+  return createCmsMetadata({
   title: "Insights",
   description:
     "Explore technology articles, digital transformation insights and business technology guidance.",
   path: "/blog",
-  index: false,
-});
+  index: records.length > 0,
+
+  });
+}
 
 export default async function BlogPage() {
   const posts = await getBlogPosts();
@@ -38,7 +42,7 @@ export default async function BlogPage() {
             description="Discover perspectives on technology, innovation and digital business."
           />
 
-          <BlogExplorer posts={posts} />
+          <BlogExplorer posts={posts.map(({ id, slug, title, excerpt, category, tags, publishedAt, authorName, image }) => ({ id, slug, title, excerpt, category, tags, publishedAt, authorName, image }))} />
         </Container>
       </Section>
 

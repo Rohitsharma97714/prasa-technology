@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  ...(process.env.PRASA_PUBLIC_SMOKE_BUILD === "true" ? { distDir: ".next-public-smoke" } : {}),
 
   devIndicators: false,
 

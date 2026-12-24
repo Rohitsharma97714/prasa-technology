@@ -12,10 +12,11 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { ProjectCard } from "@/components/public/projects/ProjectCard";
 
 import { featuredProjectsContent } from "@/config/home";
-import { getProjects } from "@/services/content.service";
+import { optionalContent } from "@/lib/public-api";
+import { getFeaturedProjects } from "@/services/content.service";
 
 export async function FeaturedProjects() {
-  const projects = (await getProjects()).slice(0, 3);
+  const projects = await optionalContent(getFeaturedProjects(), []);
 
   return (
     <Section

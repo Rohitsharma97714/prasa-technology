@@ -7,10 +7,10 @@ import { BookOpen, Search } from "lucide-react";
 import { BlogCard } from "./BlogCard";
 import { Button } from "@/components/ui/Button";
 
-import type { BlogPost } from "@/types/content";
+import type { BlogSummary } from "@/types/content";
 
 interface BlogExplorerProps {
-  posts: BlogPost[];
+  posts: BlogSummary[];
 }
 
 export function BlogExplorer({

@@ -9,11 +9,15 @@ import { Section } from "@/components/shared/Section";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 import {
-  testimonials,
   testimonialsContent,
 } from "@/config/home";
 
-export function TestimonialsSection() {
+import { getTestimonials } from "@/services/content.service";
+import { optionalContent } from "@/lib/public-api";
+import { CmsImage } from "@/components/shared/CmsImage";
+
+export async function TestimonialsSection() {
+  const testimonials = await optionalContent(getTestimonials(), []);
   // Hide the section until genuine testimonials
   // are approved and available.
   if (testimonials.length === 0) {
@@ -51,16 +55,18 @@ export function TestimonialsSection() {
 
               <blockquote className="flex-1 leading-relaxed text-foreground">
                 <p>{testimonial.quote}</p>
+                {testimonial.rating !== undefined && <p className="mt-4 text-sm font-medium text-primary">Rating: {testimonial.rating}/5</p>}
               </blockquote>
 
               <figcaption className="mt-6 flex items-center gap-4 border-t border-border pt-5">
 
-                <div
-                  aria-hidden="true"
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-light-blue text-primary"
-                >
-                  <UserRound size={24} />
-                </div>
+                {testimonial.image ? (
+                  <div className="size-12 shrink-0 overflow-hidden rounded-full"><CmsImage image={testimonial.image} /></div>
+                ) : (
+                  <div aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-light-blue text-primary">
+                    <UserRound size={24} />
+                  </div>
+                )}
 
                 <div className="min-w-0">
                   <p className="font-heading font-semibold text-navy">

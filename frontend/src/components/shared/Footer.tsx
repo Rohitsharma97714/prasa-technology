@@ -12,11 +12,12 @@ import {
   MapPin,
 } from "lucide-react";
 
+import type { PublicSettings } from "@/types/content";
 import { siteConfig } from "@/config/site";
 
 import {
   footerNavigation,
-  serviceNavigation,
+  type ServiceNavigationItem,
   legalNavigation,
   type NavigationItem,
 } from "@/config/navigation";
@@ -80,31 +81,32 @@ function FooterLinks({
   );
 }
 
-export function Footer() {
+export function Footer({ settings, services = [] }: { settings?: PublicSettings; services?: ServiceNavigationItem[] } = {}) {
   const currentYear = new Date().getFullYear();
 
-  const { contact } = siteConfig;
+  const { contact } = settings ?? siteConfig;
+  const links = settings?.socialLinks ?? siteConfig.socialLinks;
 
   const socialLinks = [
     {
       label: "LinkedIn",
-      href: siteConfig.socialLinks.linkedin,
+      href: links.linkedin,
     },
     {
       label: "Facebook",
-      href: siteConfig.socialLinks.facebook,
+      href: links.facebook,
     },
     {
       label: "Instagram",
-      href: siteConfig.socialLinks.instagram,
+      href: links.instagram,
     },
     {
       label: "YouTube",
-      href: siteConfig.socialLinks.youtube,
+      href: links.youtube,
     },
     {
       label: "X",
-      href: siteConfig.socialLinks.x,
+      href: links.x,
     },
   ].filter((item) => item.href.trim() !== "");
 
@@ -119,6 +121,8 @@ export function Footer() {
             <Logo
               variant="dark"
               size="lg"
+              name={settings?.companyName}
+              imageUrl={settings?.logoUrl}
               className="focus-visible:outline-white"
             />
 
@@ -177,7 +181,7 @@ export function Footer() {
             </FooterHeading>
 
             <FooterLinks
-              links={serviceNavigation}
+              links={services.length ? [...services.slice(0, 6), { label: "All Services", href: "/services" }] : [{ label: "All Services", href: "/services" }]}
               label="Footer service links"
             />
           </div>
