@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { requestIdMiddleware } from '../src/common/middleware/request-id.middleware';
 
 describe('Public enquiry HTTP validation (e2e)', () => {
@@ -12,7 +13,14 @@ describe('Public enquiry HTTP validation (e2e)', () => {
 
   beforeAll(async () => {
     process.env.ENQUIRIES_ENABLED = 'false';
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({
+        $connect: jest.fn(),
+        $disconnect: jest.fn(),
+        activityLog: { create: jest.fn().mockResolvedValue({}) },
+      })
+      .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
     app.use(requestIdMiddleware);

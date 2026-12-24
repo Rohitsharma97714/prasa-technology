@@ -126,3 +126,12 @@ The process-local account login limiter is not shared between backend
 instances; production deployments with multiple instances need shared
 rate-limit storage. Current dependency audit advisories and their impact are
 tracked in [docs/SECURITY.md](docs/SECURITY.md).
+
+### System verification
+
+Run `npm run check:system` after configuring the isolated `prasa_test`
+database. This runs the workspace checks, Next.js fixture smoke test and
+PostgreSQL integration suites. See docs/TESTING.md for controlled manual
+browser acceptance and docs/SECURITY.md for the separate dependency audit
+and production release gates. Keep live delivery and enquiry flags disabled
+outside controlled development testing.
