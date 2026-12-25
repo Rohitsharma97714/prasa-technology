@@ -999,6 +999,16 @@ disable live delivery. Baseline frontend browser headers and API no-store
 regressions are covered. Manual browser acceptance, dependency remediation
 and production-provider deployment checks remain required before release.
 
+### Production preparation phase
+
+The repository includes provider-neutral production configuration, private
+S3-compatible storage, isolated container build targets, an explicit
+migration job, a read-only local backup script, a production recovery runbook
+and GitHub Actions CI with independent dependency audit gates. Domain, hosting,
+business email, production provider validation, security remediation and
+approved real content remain prerequisites. No deployment or live notifications
+are enabled.
+
 ## 22. References
 
 - Original SRS v2.0

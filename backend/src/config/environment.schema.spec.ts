@@ -98,3 +98,52 @@ describe('environmentSchema', () => {
     ).toBeDefined();
   });
 });
+
+describe('production configuration gate', () => {
+  const storage = {
+    STORAGE_PROVIDER: 's3',
+    STORAGE_BUCKET: 'prasa-isolated-test',
+    STORAGE_REGION: 'test-region',
+    STORAGE_ACCESS_KEY: 'test-only-access-key',
+    STORAGE_SECRET_KEY: 'test-only-secret-key',
+    STORAGE_ENDPOINT: 'https://storage.example.test',
+  };
+  const production = {
+    ...validEnvironment,
+    ...storage,
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://runtime:test@db.example.test:5432/prasa_production?sslmode=verify-full',
+    FRONTEND_URL: 'https://site.example.test',
+    SESSION_SECRET: 'a1'.repeat(32),
+    REVALIDATION_SECRET: 'b2'.repeat(32),
+    PRODUCTION_DEPLOYMENT_APPROVED: true,
+  };
+  it('accepts complete explicitly approved production configuration', () => {
+    expect(environmentSchema.validate(production).error).toBeUndefined();
+  });
+  it.each([
+    { PRODUCTION_DEPLOYMENT_APPROVED: false },
+    { DATABASE_URL: validEnvironment.DATABASE_URL },
+    { DATABASE_URL: 'postgresql://runtime:test@db.example.test:5432/prasa_production?sslmode=require' },
+    { DATABASE_URL: 'postgresql://runtime:test@db.example.test:5432/prasa_db?sslmode=verify-full' },
+    { STORAGE_PROVIDER: 'local' },
+    { STORAGE_BUCKET: '' },
+    { STORAGE_SECRET_KEY: '' },
+    { STORAGE_ENDPOINT: 'http://storage.example.test' },
+    { STORAGE_ENDPOINT: 'https://user:password@storage.example.test' },
+    { FRONTEND_URL: 'http://localhost:3000' },
+    { REVALIDATION_SECRET: production.SESSION_SECRET },
+    { SESSION_SECRET: 'replace-with-at-least-32-random-characters' },
+    { ENQUIRY_NOTIFICATION_DELIVERY_ENABLED: true },
+  ])('rejects incomplete or unsafe production settings %#', (change) => {
+    expect(environmentSchema.validate({ ...production, ...change }).error).toBeDefined();
+  });
+  it('allows HTTP only for loopback development storage', () => {
+    expect(environmentSchema.validate({
+      ...validEnvironment, ...storage, STORAGE_ENDPOINT: 'http://127.0.0.1:9000',
+    }).error).toBeUndefined();
+    expect(environmentSchema.validate({
+      ...validEnvironment, ...storage, STORAGE_ENDPOINT: 'http://storage.example.test',
+    }).error).toBeDefined();
+  });
+});

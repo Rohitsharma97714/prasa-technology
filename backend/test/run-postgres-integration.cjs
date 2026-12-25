@@ -91,6 +91,8 @@ async function main() {
     ...process.env,
     DATABASE_URL: safeUrl,
     NODE_ENV: 'test',
+    STORAGE_PROVIDER: 'local',
+    PRODUCTION_DEPLOYMENT_APPROVED: 'false',
     PORT: '4000',
     FRONTEND_URL: 'http://localhost:3000',
     SESSION_SECRET: randomBytes(32).toString('base64url'),

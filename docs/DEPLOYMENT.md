@@ -560,11 +560,10 @@ and `MEDIA_MAX_IMAGE_PIXELS` (maximum 40 million). `.local-storage/` is
 ignored by Git and must be included in local backup/cleanup procedures as
 appropriate.
 
-No production object-storage adapter is implemented yet. Startup rejects
-production environments and unsupported providers rather than serving files
-from local storage. Do not enable production deployment of media until an
-approved private/public object-storage adapter, credential management,
-recovery, and access policies have been reviewed.
+A private S3-compatible object-storage adapter is implemented for production
+preparation. Startup rejects production local storage and incomplete
+configuration. Do not deploy until an actual provider, credential management,
+recovery, and access policies have been reviewed and tested (see Section 28).
 
 Requirements:
 
@@ -848,7 +847,147 @@ sitemap. Blog canonical overrides are restricted to same-origin article
 paths; cross-origin or invalid values fall back to the actual article URL.
 No image optimizer cache is used for CMS media that may change visibility.
 
-## 28. References
+## 28. Production preparation without a selected provider
+
+**Status:** No domain, hosting, business mailbox, external PostgreSQL, SMTP
+provider or private object bucket has been selected. The repository contains
+preparation only. There is no automatic production deployment.
+
+### 28.1 Configuration and container review
+
+The root Dockerfile has separate backend, Next.js standalone frontend and
+one-off migration targets. Docker Compose production configuration binds
+application ports to host loopback, uses distinct production credentials, and
+never starts or attaches the local PostgreSQL container/volume. It requires
+an external PostgreSQL service and separate private object storage. No seed
+or migration is run automatically. A host reverse proxy must provide HTTPS
+and route API requests directly to NestJS on the same browser-visible origin.
+The frontend's server-to-server origin is `http://backend:4000` on the
+private Compose network. This setup assumes a single host and single backend
+instance; other hosting architectures must adapt it.
+
+To review or build container images locally (no launch, no connections to
+production), copy the **templates only if the destination does not exist**:
+
+```powershell
+if (!(Test-Path .env.production)) { Copy-Item .env.production.example .env.production }
+if (!(Test-Path .env.production.migrations)) { Copy-Item .env.production.migrations.example .env.production.migrations }
+docker compose --env-file .env.production -f compose.production.yaml config --quiet
+docker compose --env-file .env.production -f compose.production.yaml build
+```
+
+Do not run production Compose up or the migration profile yet. Do not paste
+populated config output, container inspect environment values or credentials
+into tickets or chats. These .env files are ignored; the Docker build context
+excludes all environment files, local media and backup archives. The backend
+will reject production startup until explicitly approved, supplied with a
+browser-visible HTTPS origin, separate random 32-byte hex secrets, a dedicated
+non-development PostgreSQL URL with sslmode=verify-full, and complete S3
+configuration. Placeholder values must be replaced securely after provider
+selection. Verify PostgreSQL certificate trust with provider instructions; use
+a trusted CA and never disable server verification.
+
+The migration target additionally requires PRODUCTION_MIGRATION_APPROVED=true
+and a matching PRODUCTION_DATABASE_NAME. Before applying any migration, it
+checks the URL and queries current_database() using its separate migration
+credentials. Do not approve until a backup, rollback/forward-recovery plan,
+migration review and deployment window have been agreed. Migrator privileges
+must not be granted to the runtime role. Validate role grants, including new
+tables and required sequences. Only after that review may the release owner
+explicitly run the migration job. Never point it at prasa_db or prasa_test.
+
+### 28.2 Private object storage
+
+The production media adapter supports the AWS S3 API using private object
+keys, streaming reads, conditional non-overwriting writes, and exact-key
+deletion. Select an S3-compatible **general-purpose** bucket/provider that
+supports these operations and conditional writes. Storage credentials belong
+only to the backend, not to NEXT_PUBLIC variables or the frontend container.
+Configure STORAGE_PROVIDER=s3, STORAGE_BUCKET, STORAGE_REGION and scoped
+credentials. STORAGE_ENDPOINT is optional for AWS; an alternative provider
+must use an HTTPS origin. STORAGE_FORCE_PATH_STYLE may be required by a
+compatible endpoint. Configure temporary token credentials when supported
+and plan secure rotation. Use least-privilege object permissions for the
+dedicated bucket, no public ACLs or bucket policy, encryption at rest and
+versioning/retention according to the data policy. A provider-specific
+credential mechanism or secret manager can be adopted when selected.
+Public media stays behind the CMS visibility check; do not expose a bucket
+URL or CDN until visibility and revocation semantics are tested.
+
+Provider changes do **not** migrate existing objects. The application refuses
+to read or delete a record assigned to a different provider. Do not change
+existing storageProvider values manually to make them appear migrated. If
+approved media must be transferred, back up database and objects, copy and
+verify every referenced key and checksum, then use a separately reviewed
+migration and transactional metadata reconciliation. Local developer test
+images should not be imported into production. Object/database transactions
+are not atomic across systems; storage cleanup can leave an orphan. Plan
+a reviewed reconciliation process with backup and retention safeguards rather
+than deleting unrecognized keys.
+
+### 28.3 Backup, restore and recovery
+
+For an optional **local development** DB backup, from repository root run
+`powershell -NoProfile -File scripts/backup-local-db.ps1` (the script expects
+the existing local prasa_app/prasa_db Compose configuration). It checks the
+database identity, creates a custom-format PostgreSQL archive inside the
+local container, checks its table of contents, copies the binary file into
+ignored backups/ and displays a SHA-256 checksum. It removes only its own
+temporary file. No restore or database mutation is performed. Restrict the
+backup directory to authorized users; archives can contain personal data,
+password hashes and reset/session records. Back up local media separately
+if needed. A successful archive listing is not a restore test.
+
+For production, configure managed automated encrypted PostgreSQL backups
+and point-in-time recovery, plus private bucket backup/versioning. Define
+retention, RPO/RTO, encryption key custody, access logs and off-host copies
+with the business owner. Schedule a documented recovery rehearsal in a
+separate, access-restricted non-production database and bucket. Verify
+destination identity and that the database is empty before restoring any
+archive; never restore over the live or development DB. Use the provider's
+supported PostgreSQL client version, private PG service/credential file and
+verified TLS. Inspect archive contents with pg_restore --list; restore into
+the isolated destination with pg_restore --exit-on-error, then validate
+migration status, content counts, media checksums and access controls.
+Do not enable mail, reset delivery or public indexing in the restored system;
+restrict inherited accounts, sessions and queued jobs. Delete temporary
+recovery data only as separately approved. Record actual elapsed recovery
+time and results before release. No production backup or restore is performed
+by this phase.
+
+### 28.4 Release checklist
+
+- Select the hosting model, domain, managed/private DB, object storage and
+  email domains/provider. Confirm costs, data location and service guarantees.
+- Provision isolated staging first; do not import test administrators,
+  enquiries, content or development secrets. Rotate previously shared
+  credentials. Initialize the first production Super Admin via the documented
+  protected seed procedure using approved unique credentials and securely
+  remove bootstrap values immediately afterward. No automatic seed.
+- Verify HTTPS and certificate renewal, HSTS at the production edge,
+  host/firewall restrictions, origin-specific CSRF, secure cookies, no-store
+  private routes, request size limits, forwarded-header sanitization,
+  rate limiting under real proxy/SSR traffic and shared storage before
+  scaling beyond one backend instance. Confirm proxy handles uploads.
+- Verify provider-specific S3 upload/read/delete, private/public visibility and
+  conditional writes, storage backup and restore. Verify SMTP authenticated
+  TLS, mailbox, SPF/DKIM/DMARC and controlled test-message delivery before
+  independently enabling reset and enquiry notification flags.
+- Confirm content approval, legal policies, responsiveness, accessibility,
+  real browser workflow acceptance, monitoring/alerting and incident response.
+- Run CI, system and dependency audits; resolve high findings or obtain
+  documented security-owner sign-off before launch. The current high-audit
+  CI check is deliberately failing until findings are resolved; no bypass is
+  configured. Select immutable image digests for release and test rollback.
+- Approve and verify staging migrations, restore rehearsal, and operator
+  release checklist, then plan the separately authorized production cutover.
+  Keep enquiry and SMTP flags off until approved. Indexing remains disabled in
+  the production Compose/image template; changing it requires a deliberate
+  release configuration update and approved canonical domain/content.
+
+No credentials or actual launch are required for the preparation branch.
+
+## 29. References
 
 - Original SRS v2.0, Sections 25 and 26
 - ARCHITECTURE.md

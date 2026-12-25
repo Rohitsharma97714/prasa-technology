@@ -44,3 +44,9 @@ temp/
 # Sensitive files
 *.pem
 *.key
+# Production configuration templates (never commit populated copies).
+!.env.production.example
+!.env.production.migrations.example
+backups/
+*.dump
+*.backup

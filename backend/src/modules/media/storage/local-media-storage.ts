@@ -7,11 +7,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type { MediaStorage } from './media-storage';
-
-const STORAGE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
+import { assertStorageKey } from './storage-key';
 
 @Injectable()
 export class LocalMediaStorage implements MediaStorage {
+  readonly provider = 'local' as const;
   private readonly root: string;
   private rootPromise: Promise<string> | undefined;
 
@@ -61,9 +61,7 @@ export class LocalMediaStorage implements MediaStorage {
   }
 
   private async resolvePath(key: string): Promise<string> {
-    if (!STORAGE_KEY_PATTERN.test(key)) {
-      throw new Error('Invalid internal media storage key.');
-    }
+    assertStorageKey(key);
     const root = await this.ensureRoot();
     const filePath = path.resolve(root, key);
     if (path.dirname(filePath) !== root) {
