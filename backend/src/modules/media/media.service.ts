@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 
 import {
   ForbiddenException,
@@ -176,7 +176,7 @@ export class MediaService {
           data: {
             originalName: image.originalName,
             storageKey: key,
-            storageProvider: 'local',
+            storageProvider: this.storage.provider,
             mimeType: image.mimeType,
             mediaType: 'IMAGE',
             visibility,
@@ -287,9 +287,10 @@ export class MediaService {
         `;
         const current = await transaction.media.findUnique({
           where: { id },
-          select: { id: true, storageKey: true },
+          select: { id: true, storageKey: true, storageProvider: true },
         });
         if (!current) throw new NotFoundException('Media not found');
+        this.assertStorageProvider(current.storageProvider);
         await this.assertUnreferenced(transaction, id);
         storageKey = current.storageKey;
         await transaction.media.delete({ where: { id } });
@@ -325,12 +326,13 @@ export class MediaService {
   async openPublicContent(id: string) {
     const record = await this.prisma.media.findFirst({
       where: { id, visibility: 'PUBLIC', mediaType: 'IMAGE' },
-      select: { storageKey: true, mimeType: true, sizeBytes: true, id: true },
+      select: { storageKey: true, storageProvider: true, mimeType: true, sizeBytes: true, id: true },
     });
     if (!record) {
       throw new NotFoundException('Media not found');
     }
-    let stream: ReadStream;
+    this.assertStorageProvider(record.storageProvider);
+    let stream: Readable;
     try {
       if (!(await this.storage.exists(record.storageKey))) {
         throw new NotFoundException('Media not found');
@@ -351,12 +353,13 @@ export class MediaService {
   async openAdminContent(id: string) {
     const record = await this.prisma.media.findUnique({
       where: { id },
-      select: { storageKey: true, mimeType: true, sizeBytes: true, id: true },
+      select: { storageKey: true, storageProvider: true, mimeType: true, sizeBytes: true, id: true },
     });
     if (!record) {
       throw new NotFoundException('Media not found');
     }
-    let stream: ReadStream;
+    this.assertStorageProvider(record.storageProvider);
+    let stream: Readable;
     try {
       if (!(await this.storage.exists(record.storageKey))) {
         throw new NotFoundException('Media not found');
@@ -372,6 +375,14 @@ export class MediaService {
       mimeType: record.mimeType,
       sizeBytes: record.sizeBytes.toString(),
     };
+  }
+
+  // A provider switch is not a migration. Never delete or read a key through
+  // a different provider from the one recorded in PostgreSQL.
+  private assertStorageProvider(provider: string): void {
+    if (provider !== this.storage.provider) {
+      throw new ServiceUnavailableException('Media storage migration is required');
+    }
   }
 
   private async assertUnreferenced(

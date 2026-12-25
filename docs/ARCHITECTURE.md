@@ -1655,13 +1655,13 @@ measured operational requirements.
 ### Implemented CMS Backend
 
 Media uploads use bounded multipart parsing, signature and decoder validation,
-re-encoding, and a development-only local storage abstraction. API responses
-never expose storage keys. The production object-storage adapter remains
-unimplemented. Published services, projects, blogs, testimonials and company
+re-encoding, and a storage abstraction with a development-only local adapter
+and a private S3-compatible adapter for production evaluation. API responses
+never expose storage keys. Real provider and migration acceptance are pending. Published services, projects, blogs, testimonials and company
 logos must reference public images. Content writers lock their content row
 before checking its state and share-lock referenced media; media visibility
 changes and deletion take an exclusive media row lock before reference checks.
-Local file writes and PostgreSQL writes are not a single atomic resource;
+Storage object writes and PostgreSQL writes are not a single atomic resource;
 failed cleanup requires storage reconciliation.
 
 The testimonial, registered website-setting and internal redirect controllers

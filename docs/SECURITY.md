@@ -399,8 +399,8 @@ File deletion shall check existing references.
 The backend re-encodes accepted images and excludes the source EXIF metadata.
 Uploads default to private. Public metadata and content routes filter on
 public visibility; private content requires authenticated media access.
-Local filesystem storage is development-only; production startup is rejected
-until an approved object-storage adapter is available.
+Local filesystem storage is development-only; production startup requires
+complete private S3-compatible configuration and release approval.
 
 ---
 
@@ -826,7 +826,7 @@ invalidate obsolete reset jobs and record an audit event in one transaction.
   allowlisted; environment secrets are not settings. Redirects reject external,
   reserved, traversal and encoded query/fragment paths and serialize graph
   changes; resolution uses a bounded indexed lookup and no-store responses.
-- Production storage and filesystem orphan reconciliation are outstanding.
+- Real production storage acceptance and storage orphan reconciliation are outstanding.
   Private access cannot retract bytes already downloaded or in flight.
 - The prior audits' Effect/Prisma and mysql2 high findings remain production
   review blockers; glob/minimatch development-tool advisories also remain
@@ -888,8 +888,33 @@ findings must be resolved or explicitly reviewed and accepted by the
 responsible security owner before production; the current development build
 is not a production approval.
 
-Production storage is still intentionally rejected by environment validation.
-Secure object storage, real SMTP provider verification, trusted proxy/rate
-limit configuration, HTTPS, database backups/restore and browser acceptance
-remain explicit deployment gates. Do not bypass configuration guards to
-launch the application.
+The earlier local-only storage guard is superseded by the production
+preparation phase below. Real provider validation and release approval
+remain mandatory.
+
+## Production preparation security controls
+
+- Startup requires explicit production approval, HTTPS frontend origin,
+  PostgreSQL verified TLS and a database other than prasa_db/prasa_test,
+  distinct 64-character random hex secrets and complete S3 configuration.
+  This is a configuration check, not proof of deployed infrastructure security.
+- The S3 adapter uses private objects, validated UUID keys, conditional writes
+  and authenticated backend streaming; it does not publish raw storage URLs.
+  A provider mismatch blocks reads and deletion. Verify actual bucket policies,
+  encryption, credentials, timeouts and conditional operations in staging.
+- SMTP requires encrypted authenticated delivery in production; implicit TLS
+  on the secure port or required STARTTLS, with certificate verification.
+  Both mail features default to disabled.
+- Production DB migration is a separate explicitly approved job with identity
+  and TLS checks. Development/test databases and volumes are never reused.
+- Application containers use non-root processes and loopback-published ports;
+  deploy behind a reviewed HTTPS reverse proxy. Shared rate-limit storage,
+  trusted proxy configuration, operational monitoring and a full CSP review
+  remain open.
+- The CI workflow runs system tests against disposable PostgreSQL and has
+  independent high audit checks. No CD or secret access is configured.
+  The existing Effect/mysql2 high and glob/minimatch moderate findings remain
+  unresolved unless a new verified audit proves otherwise. Do not force fixes.
+
+No domain, provider, real data, business email, production credentials or
+deployment has been supplied. See DEPLOYMENT.md for approval and recovery gates.

@@ -299,6 +299,23 @@ describe('Real PostgreSQL CMS integration', () => {
     );
   });
 
+  it('refuses to read or delete media through a different storage provider', async () => {
+    const mediaId = await uploadImage('PUBLIC', superAgent, superCsrf);
+    const media = await prisma.media.findUniqueOrThrow({ where: { id: mediaId } });
+    expect(media.storageProvider).toBe('local');
+    await prisma.media.update({ where: { id: mediaId }, data: { storageProvider: 's3' } });
+    try {
+      await track(request(app!.getHttpServer()).get(`/api/v1/media/${mediaId}/content`).expect(503));
+      await track(superAgent.get(`/api/v1/admin/media/${mediaId}/content`).expect(503));
+      await track(superAgent.delete(`/api/v1/admin/media/${mediaId}`)
+        .set('Origin', ORIGIN).set('X-CSRF-Token', superCsrf).expect(503));
+      expect(await prisma.media.findUnique({ where: { id: mediaId } })).not.toBeNull();
+    } finally {
+      await prisma.media.update({ where: { id: mediaId }, data: { storageProvider: 'local' } });
+    }
+    await track(request(app!.getHttpServer()).get(`/api/v1/media/${mediaId}/content`).expect(200));
+  });
+
   it('creates testimonials as drafts, sanitizes text, and requires authorized publication', async () => {
     const created = await track(
       superAgent

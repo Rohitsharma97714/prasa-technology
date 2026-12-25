@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   ...(process.env.PRASA_PUBLIC_SMOKE_BUILD === "true" ? { distDir: ".next-public-smoke" } : {}),
+
+  ...(process.env.PRASA_DOCKER_BUILD === "true" ? {
+    output: "standalone",
+    outputFileTracingRoot: path.resolve(process.cwd(), ".."),
+  } : {}),
 
   devIndicators: false,
 

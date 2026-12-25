@@ -906,3 +906,25 @@ short test. Restart both servers and verify their effective configuration.
 Record results, failures and unresolved warnings. The last PostgreSQL
 integration run must identify `prasa_test`; never run migrations or test
 cleanup against `prasa_db`. Test-owned synthetic data is not company content.
+
+
+### Production preparation verification
+
+Run `npm ci`, `npm run check:system`, `npm audit`, and
+`npm audit --omit=dev`. All integrations target only the isolated
+`prasa_test` database; the CI workflow creates its own disposable service.
+S3 adapter unit tests intercept SDK requests (no real credentials or provider)
+and cover exact-key operations, conditional writes, streams and missing versus
+unauthorized objects. The real PostgreSQL CMS test checks a provider mismatch
+cannot read or delete media in the active store. Environment schema tests
+exercise explicitly approved production settings and reject unsafe or incomplete
+TLS, secret, and storage combinations.
+
+Review the Compose config with config --quiet, build container targets and
+perform staging acceptance **after** provider selection. A successful Next.js
+standalone build is not a deployed container test. Verify health, cookies,
+uploads, email, reverse proxy and actual backup restoration before a production
+release. Do not run the migration profile or enable delivery during local
+tests. The high-advisory CI audit check is expected to fail until compatible
+remediation is verified. Record actual test results separately; don't count
+proposed checks as passed.

@@ -35,14 +35,14 @@ export class SmtpService {
     }
     this.validateConfiguration();
     const port = this.config.get<number>('SMTP_PORT') ?? 587;
-    const secure = this.config.get<boolean>('SMTP_SECURE') ?? port === 465;
+    const secure = port === 465 || this.config.get<boolean>('SMTP_SECURE') === true;
     const user = this.config.get<string>('SMTP_USER') ?? '';
     const password = this.config.get<string>('SMTP_PASSWORD') ?? '';
     this.transporter = nodemailer.createTransport({
       host: this.config.getOrThrow<string>('SMTP_HOST'),
       port,
       secure,
-      requireTLS: port !== 465,
+      requireTLS: !secure,
       auth: user ? { user, pass: password } : undefined,
       tls: { rejectUnauthorized: true },
       connectionTimeout: this.config.get<number>('SMTP_CONNECTION_TIMEOUT_MS') ?? 10_000,

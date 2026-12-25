@@ -107,12 +107,13 @@ configuration and authorization controls. Password recovery remains disabled
 until SMTP and the dedicated reset-payload encryption key are configured.
 Media upload, metadata and visibility management, approved testimonials, public
 website settings and internal redirects are implemented in the backend. Media
-uses a development-only local storage adapter; files must remain outside
-public web directories. Production startup intentionally fails closed until
-approved object storage is implemented. Administrator accounts, custom role
+uses local storage during development, and has a private S3-compatible adapter
+for production evaluation. Production startup requires explicit approval and
+complete validated security configuration. Media must remain outside public
+web directories. Administrator accounts, custom role
 permissions, session management, dashboard summaries and read-only activity
-logs are implemented under `/api/v1/admin`. The admin frontend, public
-frontend integration and real SMTP/object-storage testing remain future work.
+logs are implemented under `/api/v1/admin`. Admin and public frontends are
+integrated; real SMTP/object-storage and production acceptance remain pending.
 Bootstrap the first Super Admin using the existing seed instructions; use the
 authenticated administrator APIs for subsequent accounts. Never log or send
 administrator passwords through insecure channels.
@@ -135,3 +136,14 @@ PostgreSQL integration suites. See docs/TESTING.md for controlled manual
 browser acceptance and docs/SECURITY.md for the separate dependency audit
 and production release gates. Keep live delivery and enquiry flags disabled
 outside controlled development testing.
+
+
+### Production preparation (no deployment)
+
+Production configuration is separate from local development. No domain,
+hosting, business mailbox, production database or storage bucket is assumed.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the provider-neutral container
+setup, configuration review, backup/restore plan and release gates. The
+production templates are deliberately disabled. GitHub Actions runs the
+system tests on an ephemeral isolated PostgreSQL database and reports security
+audit failures separately; it does not deploy or publish images.
