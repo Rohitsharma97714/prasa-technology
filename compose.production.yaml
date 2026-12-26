@@ -1,0 +1,69 @@
+# Deliberately separate from compose.yaml (local development database).
+# The production database, TLS reverse proxy and private object bucket are
+# operated separately; no local PostgreSQL volume is reused.
+name: prasa-production
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+    ports:
+      - "127.0.0.1:4000:4000"
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+      args:
+        NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set the approved HTTPS origin}"
+        NEXT_PUBLIC_ENQUIRIES_ENABLED: "${NEXT_PUBLIC_ENQUIRIES_ENABLED:-false}"
+        BACKEND_API_ORIGIN: "http://backend:4000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      BACKEND_API_ORIGIN: "http://backend:4000"
+      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set the approved HTTPS origin}"
+      SITE_INDEXING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  migration:
+    profiles: ["migration"]
+    build:
+      context: .
+      target: migration
+    # Keep migration privileges out of the runtime backend container.
+    env_file:
+      - .env.production.migrations
+    init: true
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

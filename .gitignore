@@ -8,6 +8,7 @@ build/
 out/
 .turbo/
 *.tsbuildinfo
+backend/src/generated/prisma/
 
 # Environment variables
 .env
@@ -34,6 +35,7 @@ Thumbs.db
 
 # Local media uploads
 uploads/
+.local-storage/
 
 # Temporary files
 tmp/
@@ -42,3 +44,9 @@ temp/
 # Sensitive files
 *.pem
 *.key
+# Production configuration templates (never commit populated copies).
+!.env.production.example
+!.env.production.migrations.example
+backups/
+*.dump
+*.backup

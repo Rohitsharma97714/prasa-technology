@@ -1,0 +1,17 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testRegex": "test/.*\\.integration-case\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      { "tsconfig": { "allowJs": true, "module": "CommonJS" } }
+    ]
+  },
+  "transformIgnorePatterns": [
+    "node_modules/(?!htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities/)"
+  ],
+  "testEnvironment": "node",
+  "clearMocks": true,
+  "testTimeout": 120000
+}
